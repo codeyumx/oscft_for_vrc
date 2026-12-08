@@ -205,3 +205,17 @@ export function confirmButton(label, confirmLabel, action) {
   button.addEventListener('blur', disarm);
   return button;
 }
+
+/**
+ * A small "?" button that shows `text` in a bubble while hovered or focused (click toggles it, for touch), for help
+ * that should not take room on the page. Point a control's `aria-describedby` at `id` to have it read out.
+ * @param {string} id  id of the help text
+ * @param {string} text
+ */
+export function helpTip(id, text) {
+  const button = h('button', { type: 'button', class: 'help-tip', 'aria-label': t('Help'), 'aria-describedby': id }, '?');
+  const el = h('span', { class: 'help-tip-wrap' }, button, h('span', { class: 'help-tip-text', id, role: 'tooltip' }, text));
+  button.addEventListener('click', () => el.classList.toggle('open'));
+  button.addEventListener('blur', () => el.classList.remove('open'));
+  return el;
+}

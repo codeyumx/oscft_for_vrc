@@ -19,3 +19,12 @@ all = { level = "warn", priority = -1 }
 lto = "thin"
 codegen-units = 1
 strip = "symbols"
+
+# Quick local test copies of the app (`cargo build --profile testbuild -p facebridge`): optimized like release, but
+# without LTO, with parallel codegen and incremental reuse, so a rebuild after a UI or app-crate change is fast.
+# Release assets keep `[profile.release]`.
+[profile.testbuild]
+inherits = "release"
+lto = false
+codegen-units = 256
+incremental = true

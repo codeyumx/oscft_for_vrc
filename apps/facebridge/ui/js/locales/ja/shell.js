@@ -11,6 +11,7 @@ export const shell = {
   'Receiving tracking data': 'トラッキングデータ受信中',
   'Supported, but no data is arriving': '対応していますが、データが届いていません',
   'Not available from the module': 'モジュールが提供していません',
+  'Help': 'ヘルプ',
   'Output': '出力',
   'Settings': '設定',
   'messages': 'メッセージ',

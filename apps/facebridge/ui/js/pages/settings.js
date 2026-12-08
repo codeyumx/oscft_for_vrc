@@ -2,7 +2,7 @@
 // Settings: OSC output, module host / .NET locations, app and module update check, and where data lives.
 
 import { api } from '../api.js';
-import { errMsg, h, runButton, toast } from '../dom.js';
+import { errMsg, h, helpTip, runButton, toast } from '../dom.js';
 import { refresh, state } from '../store.js';
 import { t } from '../i18n.js';
 
@@ -109,8 +109,8 @@ export function mountSettings(root) {
     'section',
     { class: 'form card', 'aria-labelledby': 'updates-set-h' },
     h('h2', { id: 'updates-set-h' }, t('Updates')),
-    h('div', { class: 'field' }, h('span', { class: 'label' }, t('App')), h('div', { class: 'control' }, checkAppUpdatesSwitch), h('div', { class: 'hint', id: 's-app-updates-hint' }, t('Asks GitHub for the latest OSCFT for VRC release and shows "Update" next to the version at the top left when it is newer. Checked at startup and every 6 hours.'))),
-    h('div', { class: 'field' }, h('span', { class: 'label' }, t('Modules')), h('div', { class: 'control' }, checkUpdatesSwitch), h('div', { class: 'hint', id: 's-updates-hint' }, t('Asks GitHub or GitLab for the latest release of each module that is published there, and shows "Update available" on the Modules page. Checked at startup, after installs, and every 6 hours.'))),
+    h('div', { class: 'field' }, h('span', { class: 'label' }, t('App')), h('div', { class: 'control' }, checkAppUpdatesSwitch, helpTip('s-app-updates-hint', t('Asks GitHub for the latest OSCFT for VRC release and shows "Update" next to the version at the top left when it is newer. Checked at startup and every 6 hours.')))),
+    h('div', { class: 'field' }, h('span', { class: 'label' }, t('Modules')), h('div', { class: 'control' }, checkUpdatesSwitch, helpTip('s-updates-hint', t('Asks GitHub or GitLab for the latest release of each module that is published there, and shows "Update available" on the Modules page. Checked at startup, after installs, and every 6 hours.')))),
   );
 
   const windowCard = h(
@@ -118,7 +118,17 @@ export function mountSettings(root) {
     { class: 'form card', 'aria-labelledby': 'window-set-h' },
     h('h2', { id: 'window-set-h' }, t('Window')),
     h('div', { class: 'field' }, h('span', { class: 'label' }, t('Closing')), h('div', { class: 'control' }, closeToTraySwitch)),
-    h('div', { class: 'field' }, h('span', { class: 'label' }, t('Sidebar')), h('div', { class: 'control' }, facePreviewSwitch), h('div', { class: 'hint', id: 's-face-preview-hint' }, t('A tiny animated face at the bottom of the sidebar that follows your eyes and mouth, so you can see at a glance that tracking data is arriving. While no module provides data, the box shows the enabled modules and their state instead.'))),
+    h(
+      'div',
+      { class: 'field' },
+      h('span', { class: 'label' }, t('Sidebar')),
+      h(
+        'div',
+        { class: 'control' },
+        facePreviewSwitch,
+        helpTip('s-face-preview-hint', t('A tiny animated face at the bottom of the sidebar that follows your eyes and mouth, so you can see at a glance that tracking data is arriving. While no module provides data, the box shows the enabled modules and their state instead.')),
+      ),
+    ),
   );
 
   oscForm.addEventListener('submit', (e) => e.preventDefault());
