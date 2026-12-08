@@ -138,6 +138,36 @@ export async function runButton(button, action, okMessage) {
 }
 
 /**
+ * Modal yes/no question. Resolves `true` only when the user presses the confirm button; Escape or Cancel resolve `false`.
+ * @param {string} title
+ * @param {string} message
+ * @param {string} confirmLabel
+ * @returns {Promise<boolean>}
+ */
+export function confirmDialog(title, message, confirmLabel) {
+  const cancel = h('button', { type: 'button' }, 'Cancel');
+  const ok = h('button', { type: 'button', class: 'primary' }, confirmLabel);
+  const dialog = h(
+    'dialog',
+    { class: 'confirm-dialog', 'aria-labelledby': 'confirm-dialog-title' },
+    h('h2', { id: 'confirm-dialog-title' }, title),
+    h('p', null, message),
+    h('div', { class: 'form-actions' }, ok, cancel),
+  );
+  document.body.append(dialog);
+  return new Promise((resolve) => {
+    dialog.addEventListener('close', () => {
+      dialog.remove();
+      resolve(dialog.returnValue === 'ok');
+    });
+    ok.addEventListener('click', () => dialog.close('ok'));
+    cancel.addEventListener('click', () => dialog.close('cancel'));
+    dialog.showModal();
+    cancel.focus();
+  });
+}
+
+/**
  * A two-step destructive button: the first click arms it ("Confirm?"), a second click within 4 s runs it.
  * @param {string} label
  * @param {string} confirmLabel

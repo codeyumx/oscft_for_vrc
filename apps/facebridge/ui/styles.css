@@ -166,6 +166,14 @@ button.link { background: none; border: none; padding: 0; color: var(--accent); 
 }
 .menu button { background: none; border-color: transparent; text-align: left; white-space: nowrap; }
 .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--bg-hover); border-color: transparent; }
+.menu-tag { margin-left: 8px; font-size: 11px; }
+.confirm-dialog {
+  max-width: min(440px, calc(100vw - 32px)); padding: 18px 20px; border-radius: var(--radius);
+  background: var(--bg-raised); color: var(--text); border: 1px solid var(--border-strong);
+  flex-direction: column; gap: 12px;
+}
+.confirm-dialog[open] { display: flex; }
+.confirm-dialog::backdrop { background: rgb(0 0 0 / 0.5); }
 
 input[type="text"], input[type="number"], select, textarea {
   font: inherit; color: var(--text); background: var(--bg-sunken); border: 1px solid var(--border-strong);

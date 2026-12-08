@@ -3,7 +3,7 @@
 // Cards are keyed by module id and updated in place so open settings forms keep their unsaved edits.
 
 import { api } from '../api.js';
-import { confirmButton, h, runButton, toast, errMsg } from '../dom.js';
+import { confirmButton, confirmDialog, h, runButton, toast, errMsg } from '../dom.js';
 import { refresh, state } from '../store.js';
 import { claimChips, moduleStateBadge } from './module-ui.js';
 import { createSettingsForm } from './settings-form.js';
@@ -309,9 +309,9 @@ function createCard(id) {
  * @returns {import('../main.js').PageHandle}
  */
 export function mountModules(root) {
-  const installZip = h('button', { type: 'button', role: 'menuitem' }, 'Install from VRCFT module .zip\u2026');
+  const installZip = h('button', { type: 'button', role: 'menuitem' }, 'Install from module .zip\u2026', h('span', { class: 'badge ok menu-tag', title: 'Usually the best way to install a module' }, '\u2605 Recommended'));
   const installFolder = h('button', { type: 'button', role: 'menuitem' }, 'Install from folder\u2026');
-  const importVrcft = h('button', { type: 'button', role: 'menuitem' }, 'Import from VRCFaceTracking');
+  const importVrcft = h('button', { type: 'button', role: 'menuitem' }, 'Import all from VRCFaceTracking\u2026');
   const installMenu = h('div', { class: 'menu', role: 'menu', hidden: true }, installZip, installFolder, importVrcft);
   const install = h('button', { type: 'button', class: 'primary', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, 'Install \u25BE');
   const installDropdown = h('div', { class: 'dropdown' }, install, installMenu);
@@ -353,13 +353,19 @@ export function mountModules(root) {
       await refresh();
     }),
   );
-  importVrcft.addEventListener('click', () =>
-    runButton(importVrcft, async () => {
+  importVrcft.addEventListener('click', async () => {
+    const yes = await confirmDialog(
+      'Import from VRCFaceTracking',
+      'Import all modules from VRCFT? This will overwrite the modules already installed here that have the same ID.',
+      'Import all',
+    );
+    if (!yes) return;
+    await runButton(importVrcft, async () => {
       const ids = await api.importVrcftModules();
       toast(ids.length ? `Imported ${ids.length} module${ids.length === 1 ? '' : 's'} from VRCFaceTracking` : 'No VRCFaceTracking modules found to import', ids.length ? 'ok' : 'info');
       await refresh();
-    }),
-  );
+    });
+  });
   restart.addEventListener('click', () => runButton(restart, async () => { await api.restartModules(); await refresh(); }, 'Modules restarting'));
 
   root.append(
