@@ -1,6 +1,8 @@
 // @ts-check
 // Tiny DOM helpers. No framework: pages build elements with `h()` and update them in place.
 
+import { t } from './i18n.js';
+
 /**
  * Creates an element. Props: `class`, `on<event>` handlers, `aria-*`/`data-*`/`role`/`for` as attributes,
  * everything else as a DOM property when one exists (value, checked, disabled, hidden, ...). Insertion order
@@ -78,7 +80,7 @@ export function popup({ message, title, kind = 'info', durationMs = 5000 }) {
   const host = document.getElementById('toasts');
   if (!host) return;
   const severe = kind === 'error' || kind === 'critical';
-  const close = h('button', { type: 'button', class: 'icon toast-close', 'aria-label': 'Dismiss' }, '\u2715');
+  const close = h('button', { type: 'button', class: 'icon toast-close', 'aria-label': t('Dismiss') }, '\u2715');
   const el = h(
     'div',
     { class: `toast ${kind} entering`, role: severe ? 'alert' : 'status' },
@@ -145,7 +147,7 @@ export async function runButton(button, action, okMessage) {
  * @returns {Promise<boolean>}
  */
 export function confirmDialog(title, message, confirmLabel) {
-  const cancel = h('button', { type: 'button' }, 'Cancel');
+  const cancel = h('button', { type: 'button' }, t('Cancel'));
   const ok = h('button', { type: 'button', class: 'primary' }, confirmLabel);
   const dialog = h(
     'dialog',

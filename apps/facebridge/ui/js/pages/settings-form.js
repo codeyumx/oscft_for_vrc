@@ -4,6 +4,7 @@
 
 import { api } from '../api.js';
 import { errMsg, h, toast } from '../dom.js';
+import { t } from '../i18n.js';
 
 /** @typedef {import('../types.js').SettingsField} SettingsField */
 /** @typedef {import('../types.js').ModuleSettingsView} ModuleSettingsView */
@@ -38,7 +39,7 @@ function numberControl(f, id, onInput) {
   const step = stepOf(f);
   const hasRange = typeof f.min === 'number' && typeof f.max === 'number';
   const number = h('input', { type: 'number', id, step, min: f.min, max: f.max, 'aria-describedby': `${id}-hint ${id}-err` });
-  const slider = hasRange ? h('input', { type: 'range', step, min: f.min, max: f.max, 'aria-label': `${f.label ?? f.key} slider`, tabIndex: -1 }) : null;
+  const slider = hasRange ? h('input', { type: 'range', step, min: f.min, max: f.max, 'aria-label': t('{label} slider', { label: f.label ?? f.key }), tabIndex: -1 }) : null;
   number.addEventListener('input', () => {
     if (slider && number.value !== '' && !Number.isNaN(number.valueAsNumber)) slider.value = number.value;
     onInput();
@@ -55,11 +56,11 @@ function numberControl(f, id, onInput) {
       if (slider) slider.value = number.value;
     },
     validate: () => {
-      if (number.value === '' || Number.isNaN(number.valueAsNumber)) return 'Enter a number.';
+      if (number.value === '' || Number.isNaN(number.valueAsNumber)) return t('Enter a number.');
       const v = number.valueAsNumber;
-      if (isInt && !Number.isInteger(v)) return 'Enter a whole number.';
-      if (typeof f.min === 'number' && v < f.min) return `Must be at least ${f.min}.`;
-      if (typeof f.max === 'number' && v > f.max) return `Must be at most ${f.max}.`;
+      if (isInt && !Number.isInteger(v)) return t('Enter a whole number.');
+      if (typeof f.min === 'number' && v < f.min) return t('Must be at least {n}.', { n: f.min });
+      if (typeof f.max === 'number' && v > f.max) return t('Must be at most {n}.', { n: f.max });
       return null;
     },
   };
@@ -112,7 +113,7 @@ function buildField(f, onInput, onPress) {
           // A stored value that is no longer an option keeps the form honest: fall back to the first option.
           select.value = [...select.options].some((o) => o.value === wanted) ? wanted : (select.options[0]?.value ?? '');
         },
-        validate: () => ((f.options?.length ?? 0) === 0 ? 'This setting declares no options.' : null),
+        validate: () => ((f.options?.length ?? 0) === 0 ? t('This setting declares no options.') : null),
       };
       break;
     }
@@ -179,7 +180,7 @@ function buildField(f, onInput, onPress) {
  * @param {string} moduleId
  */
 export function createSettingsForm(moduleId) {
-  const root = h('div', { class: 'module-form' }, h('p', { class: 'muted' }, 'Loading settings\u2026'));
+  const root = h('div', { class: 'module-form' }, h('p', { class: 'muted' }, t('Loading settings\u2026')));
   /** @type {FieldControl[]} */
   let controls = [];
   /** @type {Record<string, any>} */
@@ -189,9 +190,9 @@ export function createSettingsForm(moduleId) {
   let loading = false;
   let running = false;
 
-  const save = h('button', { type: 'button', class: 'primary' }, 'Save settings');
-  const revert = h('button', { type: 'button' }, 'Revert');
-  const defaults = h('button', { type: 'button' }, 'Restore defaults');
+  const save = h('button', { type: 'button', class: 'primary' }, t('Save settings'));
+  const revert = h('button', { type: 'button' }, t('Revert'));
+  const defaults = h('button', { type: 'button' }, t('Restore defaults'));
   const status = h('span', { class: 'muted small', role: 'status' });
   const inputs = () => controls.filter((c) => c.role === 'input');
 
@@ -202,7 +203,7 @@ export function createSettingsForm(moduleId) {
     for (const c of controls) {
       if (c.button) {
         c.button.disabled = !running || invalid;
-        c.button.title = running ? '' : 'The module is not running.';
+        c.button.title = running ? '' : t('The module is not running.');
       }
     }
   }
@@ -264,7 +265,7 @@ export function createSettingsForm(moduleId) {
     root.replaceChildren(
       controls.length
         ? h('form', { class: 'form', novalidate: true, onsubmit: (/** @type {Event} */ e) => e.preventDefault() }, ...controls.map((c) => c.row), actions)
-        : h('p', { class: 'muted' }, 'This module declares no settings.'),
+        : h('p', { class: 'muted' }, t('This module declares no settings.')),
     );
   }
 
@@ -272,8 +273,8 @@ export function createSettingsForm(moduleId) {
     save.disabled = true;
     try {
       await saveChanges();
-      status.textContent = 'Saved.';
-      toast('Settings saved', 'ok');
+      status.textContent = t('Saved.');
+      toast(t('Settings saved'), 'ok');
     } catch (e) {
       status.textContent = '';
       toast(errMsg(e), 'error');
@@ -300,7 +301,7 @@ export function createSettingsForm(moduleId) {
       if (!view) {
         controls = [];
         schemaJson = '';
-        root.replaceChildren(h('p', { class: 'muted' }, 'The module has not declared its settings yet (it declares them while it starts).'));
+        root.replaceChildren(h('p', { class: 'muted' }, t('The module has not declared its settings yet (it declares them while it starts).')));
       } else if (rebuild || JSON.stringify(view.schema) !== schemaJson) {
         if (!dirty || rebuild) render(view);
       } else {

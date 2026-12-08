@@ -5,6 +5,7 @@
 // drops notifications from muted modules); failures always show.
 
 import { popup } from './dom.js';
+import { t } from './i18n.js';
 import { onLog, onNotice, onState, state } from './store.js';
 
 /** @typedef {import('./types.js').LogEntry} LogEntry */
@@ -55,7 +56,7 @@ function onSnapshot() {
     const previous = lastStates.get(m.id);
     lastStates.set(m.id, m.state);
     if (primed && previous !== undefined && previous !== m.state && m.state === 'failed' && m.lastError) {
-      show(m.id, `${m.name} stopped`, 'error', m.lastError);
+      show(m.id, t('{name} stopped', { name: m.name }), 'error', m.lastError);
     }
   }
   primed = true;
@@ -70,7 +71,7 @@ function onLogEntry(entry) {
   const m = state.snapshot?.modules.find((x) => x.id === entry.moduleId);
   if (m && !m.options.allowNotifications) return;
   // The first line is the message; an exception's stack trace stays in the Output log.
-  show(entry.moduleId, m?.name ?? 'Module', level, entry.message.split('\n', 1)[0]);
+  show(entry.moduleId, m?.name ?? t('Module'), level, entry.message.split('\n', 1)[0]);
 }
 
 export function initPopups() {

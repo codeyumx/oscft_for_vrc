@@ -1,5 +1,7 @@
 # OSCFT for VRC
 
+[日本語](README.ja.md)
+
 *Click the video below for a one-minute tour of every tab in the app.*
 
 https://github.com/user-attachments/assets/7158369c-6314-4220-91da-abeecf7ef561

@@ -3,6 +3,7 @@
 // Cards are keyed by module id and updated in place so open settings forms keep their unsaved edits.
 
 import { api } from '../api.js';
+import { t } from '../i18n.js';
 import { confirmButton, confirmDialog, h, runButton, toast, errMsg } from '../dom.js';
 import { refresh, state } from '../store.js';
 import { claimChips, moduleStateBadge } from './module-ui.js';
@@ -20,16 +21,16 @@ import { createSettingsForm } from './settings-form.js';
 const MODULE_OPTIONS = [
   {
     key: 'allowNotifications',
-    title: 'Notifications',
-    label: 'Allow notifications from this module',
-    hint: 'Shows its notifications and errors as pop-ups, and keeps its messages on the Home page. When off they only go to the Output log. A module that fails is always reported.',
+    title: t('Notifications'),
+    label: t('Allow notifications from this module'),
+    hint: t('Shows its notifications and errors as pop-ups, and keeps its messages on the Home page. When off they only go to the Output log. A module that fails is always reported.'),
   },
   {
     key: 'requireData',
-    title: 'Tracking data',
-    label: 'Wait for tracking data before claiming',
-    number: { key: 'dataTimeoutSecs', label: 'Wait up to', min: 1, max: 120 },
-    hint: 'At startup, a module that claims eye or face tracking must send changing data within this time, otherwise the part goes to the next module in line (a module without a successor keeps it). Only checked while modules start; a module that later stops sending keeps its claim. Applies the next time modules start.',
+    title: t('Tracking data'),
+    label: t('Wait for tracking data before claiming'),
+    number: { key: 'dataTimeoutSecs', label: t('Wait up to'), min: 1, max: 120 },
+    hint: t('At startup, a module that claims eye or face tracking must send changing data within this time, otherwise the part goes to the next module in line (a module without a successor keeps it). Only checked while modules start; a module that later stops sending keeps its claim. Applies the next time modules start.'),
   },
 ];
 
@@ -48,18 +49,18 @@ function createCard(id) {
   const usage = h('p', { class: 'module-usage' });
   const chipsSlot = h('div');
   const error = h('p', { class: 'err-text small', role: 'alert' });
-  const pageLink = h('button', { type: 'button', class: 'link small' }, 'Module page');
+  const pageLink = h('button', { type: 'button', class: 'link small' }, t('Module page'));
   const updateText = h('span', { class: 'title' });
-  const releaseLink = h('button', { type: 'button', class: 'link small' }, 'View release');
+  const releaseLink = h('button', { type: 'button', class: 'link small' }, t('View release'));
   const updateBanner = h('div', { class: 'banner info', role: 'status', hidden: true }, h('div', { class: 'body' }, updateText), releaseLink);
 
   const enabledInput = h('input', { type: 'checkbox' });
-  const enabledLabel = h('label', { class: 'switch' }, enabledInput, h('span', { class: 'track', 'aria-hidden': 'true' }), h('span', null, 'Enabled'));
+  const enabledLabel = h('label', { class: 'switch' }, enabledInput, h('span', { class: 'track', 'aria-hidden': 'true' }), h('span', null, t('Enabled')));
   const up = h('button', { type: 'button', class: 'icon' }, '\u2191');
   const down = h('button', { type: 'button', class: 'icon' }, '\u2193');
-  const uninstall = confirmButton('Uninstall', 'Confirm uninstall', async () => {
+  const uninstall = confirmButton(t('Uninstall'), t('Confirm uninstall'), async () => {
     await api.uninstallModule(id);
-    toast('Module uninstalled', 'ok');
+    toast(t('Module uninstalled'), 'ok');
     await refresh();
   });
 
@@ -102,7 +103,7 @@ function createCard(id) {
         const previous = options?.[num.key] ?? num.min;
         if (!Number.isInteger(wanted) || wanted < num.min || wanted > num.max) {
           number.value = String(previous);
-          toast(`${num.label} must be a whole number from ${num.min} to ${num.max}.`, 'error');
+          toast(t('{label} must be a whole number from {min} to {max}.', { label: num.label, min: num.min, max: num.max }), 'error');
           return;
         }
         void saveOptions({ [num.key]: wanted }, [input, number], () => {
@@ -114,8 +115,8 @@ function createCard(id) {
   });
   const builtin = h(
     'section',
-    { class: 'settings-part', 'aria-label': 'OSCFT options' },
-    h('h3', null, 'OSCFT options'),
+    { class: 'settings-part', 'aria-label': t('OSCFT options') },
+    h('h3', null, t('OSCFT options')),
     ...optionInputs.map(({ option, input, number }) =>
       h(
         'div',
@@ -127,17 +128,17 @@ function createCard(id) {
           h('label', { class: 'switch' }, input, h('span', { class: 'track', 'aria-hidden': 'true' }), h('span', null, option.label)),
           number && option.number ? h('span', { class: 'muted small' }, option.number.label) : null,
           number,
-          number ? h('span', { class: 'muted small' }, 'seconds') : null,
+          number ? h('span', { class: 'muted small' }, t('seconds')) : null,
         ),
         h('div', { class: 'hint', id: `${id}-${option.key}-hint` }, option.hint),
       ),
     ),
   );
   const form = createSettingsForm(id);
-  const ownTitle = h('h3', null, 'Module\u2019s own settings');
-  const noOwnSettings = h('p', { class: 'muted' }, 'This module has no settings of its own.');
+  const ownTitle = h('h3', null, t('Module\u2019s own settings'));
+  const noOwnSettings = h('p', { class: 'muted' }, t('This module has no settings of its own.'));
   const own = h('section', { class: 'settings-part' }, ownTitle, noOwnSettings, form.el);
-  const settings = h('details', { class: 'settings' }, h('summary', null, 'Module settings'), h('div', { class: 'settings-body' }, builtin, own));
+  const settings = h('details', { class: 'settings' }, h('summary', null, t('Module settings')), h('div', { class: 'settings-body' }, builtin, own));
 
   const el = h(
     'article',
@@ -243,9 +244,9 @@ function createCard(id) {
       placeholder.textContent = (m.name.trim()[0] ?? '?').toUpperCase();
       version.textContent = m.version ? `v${m.version}` : '';
       prio.textContent = `#${index + 1}`;
-      prio.title = 'Priority: earlier modules claim eye/face data first';
+      prio.title = t('Priority: earlier modules claim eye/face data first');
       badgeSlot.replaceChildren(moduleStateBadge(m));
-      author.textContent = m.author ? `by ${m.author}` : '';
+      author.textContent = m.author ? t('by {author}', { author: m.author }) : '';
       author.hidden = !m.author;
       description.textContent = m.description ?? '';
       description.hidden = !m.description;
@@ -258,19 +259,30 @@ function createCard(id) {
       pageLink.hidden = pageUrl === null;
       releaseUrl = update && /^https:\/\//i.test(update.releaseUrl) ? update.releaseUrl : null;
       updateBanner.hidden = !update;
-      updateText.textContent = update ? `Update available: ${update.latestVersion}${m.version ? ` (installed v${m.version})` : ''}` : '';
+      updateText.textContent = update
+        ? m.version
+          ? t('Update available: {latest} (installed v{installed})', { latest: update.latestVersion, installed: m.version })
+          : t('Update available: {latest}', { latest: update.latestVersion })
+        : '';
       releaseLink.hidden = releaseUrl === null;
-      const releaseSite = { github: ' on GitHub', gitlab: ' on GitLab' }[m.updateSource?.kind ?? ''] ?? '';
-      releaseLink.setAttribute('aria-label', `View the ${m.name} release${releaseSite}`);
+      const kind = m.updateSource?.kind ?? '';
+      releaseLink.setAttribute(
+        'aria-label',
+        kind === 'github'
+          ? t('View the {name} release on GitHub', { name: m.name })
+          : kind === 'gitlab'
+            ? t('View the {name} release on GitLab', { name: m.name })
+            : t('View the {name} release', { name: m.name }),
+      );
       enabledInput.checked = m.enabled;
       enabledInput.disabled = !engineUp;
       up.disabled = !engineUp || index === 0;
       down.disabled = !engineUp || index === order.length - 1;
-      up.setAttribute('aria-label', `Move ${m.name} up (higher priority)`);
-      down.setAttribute('aria-label', `Move ${m.name} down (lower priority)`);
-      uninstall.setAttribute('aria-label', `Uninstall ${m.name}`);
+      up.setAttribute('aria-label', t('Move {name} up (higher priority)', { name: m.name }));
+      down.setAttribute('aria-label', t('Move {name} down (lower priority)', { name: m.name }));
+      uninstall.setAttribute('aria-label', t('Uninstall {name}', { name: m.name }));
       uninstall.disabled = !engineUp;
-      enabledInput.setAttribute('aria-label', `Enable ${m.name}`);
+      enabledInput.setAttribute('aria-label', t('Enable {name}', { name: m.name }));
 
       if (loadedImageCount !== m.imageCount) void loadImage(m.imageCount);
 
@@ -285,7 +297,7 @@ function createCard(id) {
           number.setAttribute('aria-label', `${option.number.label} (${m.name})`);
         }
       }
-      ownTitle.textContent = `${m.name} settings`;
+      ownTitle.textContent = t('{name} settings', { name: m.name });
       noOwnSettings.hidden = m.hasSettings;
       form.el.hidden = !m.hasSettings;
       form.setRunning(engineUp && (m.state === 'running' || m.state === 'initializing'));
@@ -309,11 +321,11 @@ function createCard(id) {
  * @returns {import('../main.js').PageHandle}
  */
 export function mountModules(root) {
-  const installZip = h('button', { type: 'button', role: 'menuitem' }, 'Install from module .zip\u2026', h('span', { class: 'badge ok menu-tag', title: 'Usually the best way to install a module' }, '\u2605 Recommended'));
-  const installFolder = h('button', { type: 'button', role: 'menuitem' }, 'Install from folder\u2026');
-  const importVrcft = h('button', { type: 'button', role: 'menuitem' }, 'Import all from VRCFaceTracking\u2026');
+  const installZip = h('button', { type: 'button', role: 'menuitem' }, t('Install from module .zip\u2026'), h('span', { class: 'badge ok menu-tag', title: t('Usually the best way to install a module') }, `\u2605 ${t('Recommended')}`));
+  const installFolder = h('button', { type: 'button', role: 'menuitem' }, t('Install from folder\u2026'));
+  const importVrcft = h('button', { type: 'button', role: 'menuitem' }, t('Import all from VRCFaceTracking\u2026'));
   const installMenu = h('div', { class: 'menu', role: 'menu', hidden: true }, installZip, installFolder, importVrcft);
-  const install = h('button', { type: 'button', class: 'primary', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, 'Install \u25BE');
+  const install = h('button', { type: 'button', class: 'primary', 'aria-haspopup': 'menu', 'aria-expanded': 'false' }, `${t('Install')} \u25BE`);
   const installDropdown = h('div', { class: 'dropdown' }, install, installMenu);
   /** @param {boolean} open */
   const setMenuOpen = (open) => {
@@ -334,39 +346,46 @@ export function mountModules(root) {
       install.focus();
     }
   });
-  const restart = h('button', { type: 'button', class: 'primary' }, '\u21BB Restart modules');
+  const restart = h('button', { type: 'button', class: 'primary' }, `\u21BB ${t('Restart modules')}`);
   const notice = h('div', { class: 'banner warning', role: 'status', hidden: true });
   const list = h('div', { class: 'banner-list', 'aria-live': 'off' });
-  const empty = h('div', { class: 'empty', hidden: true }, 'No modules installed. Install a module .zip, or import the modules you already use in VRCFaceTracking.');
+  const empty = h('div', { class: 'empty', hidden: true }, t('No modules installed. Install a module .zip, or import the modules you already use in VRCFaceTracking.'));
 
   installZip.addEventListener('click', () =>
     runButton(installZip, async () => {
       const id = await api.installModule('zip');
-      if (id) toast('Module installed', 'ok');
+      if (id) toast(t('Module installed'), 'ok');
       await refresh();
     }),
   );
   installFolder.addEventListener('click', () =>
     runButton(installFolder, async () => {
       const id = await api.installModule('folder');
-      if (id) toast('Module installed', 'ok');
+      if (id) toast(t('Module installed'), 'ok');
       await refresh();
     }),
   );
   importVrcft.addEventListener('click', async () => {
     const yes = await confirmDialog(
-      'Import from VRCFaceTracking',
-      'Import all modules from VRCFT? This will overwrite the modules already installed here that have the same ID.',
-      'Import all',
+      t('Import from VRCFaceTracking'),
+      t('Import all modules from VRCFT? This will overwrite the modules already installed here that have the same ID.'),
+      t('Import all'),
     );
     if (!yes) return;
     await runButton(importVrcft, async () => {
       const ids = await api.importVrcftModules();
-      toast(ids.length ? `Imported ${ids.length} module${ids.length === 1 ? '' : 's'} from VRCFaceTracking` : 'No VRCFaceTracking modules found to import', ids.length ? 'ok' : 'info');
+      toast(
+        ids.length === 0
+          ? t('No VRCFaceTracking modules found to import')
+          : ids.length === 1
+            ? t('Imported {n} module from VRCFaceTracking', { n: ids.length })
+            : t('Imported {n} modules from VRCFaceTracking', { n: ids.length }),
+        ids.length ? 'ok' : 'info',
+      );
       await refresh();
     });
   });
-  restart.addEventListener('click', () => runButton(restart, async () => { await api.restartModules(); await refresh(); }, 'Modules restarting'));
+  restart.addEventListener('click', () => runButton(restart, async () => { await api.restartModules(); await refresh(); }, t('Modules restarting')));
 
   root.append(
     h(
@@ -375,7 +394,7 @@ export function mountModules(root) {
       h(
         'div',
         { class: 'page-head' },
-        h('div', null, h('div', { class: 'title-row' }, h('h1', null, 'Modules'), installDropdown), h('p', { class: 'sub' }, 'Modules try to connect in the order they are listed.')),
+        h('div', null, h('div', { class: 'title-row' }, h('h1', null, t('Modules')), installDropdown), h('p', { class: 'sub' }, t('Modules try to connect in the order they are listed.'))),
         restart,
       ),
       notice,
@@ -391,8 +410,8 @@ export function mountModules(root) {
     const engineUp = state.phase === 'running' && state.snapshot !== null;
     for (const b of [install, installZip, installFolder, importVrcft, restart]) b.disabled = !engineUp;
     if (!engineUp) setMenuOpen(false);
+    notice.textContent = state.phase === 'starting' ? t('The engine is starting\u2026') : t('The engine is not running, so modules cannot be managed. See the Home page.');
     notice.hidden = engineUp;
-    notice.textContent = state.phase === 'starting' ? 'The engine is starting\u2026' : 'The engine is not running, so modules cannot be managed. See the Home page.';
 
     const modules = state.snapshot?.modules ?? [];
     const updates = new Map(state.moduleUpdates.map((u) => [u.moduleId, u]));

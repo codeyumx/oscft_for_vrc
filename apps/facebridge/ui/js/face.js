@@ -158,19 +158,38 @@ export function createMouthGraphic(label) {
   return graphic;
 }
 
-/** The sidebar's tiny face: both eyes over the mouth, dimmed where no module provides the data. */
-export function createFaceMini() {
+/** Head turn shown at full strength; module head rotation is treated as -1..1 and clamped. */
+const HEAD_ROLL_DEG = 30;
+const HEAD_YAW_SHIFT = 26;
+const HEAD_PITCH_SHIFT = 20;
+
+/**
+ * A basic face: an oval head that turns with yaw/pitch/roll, with both eyes and the mouth placed inside it. Parts with
+ * no module providing them are dimmed.
+ * @param {string} label  accessible name; empty hides the graphic from assistive technology
+ */
+export function createFaceGraphic(label) {
   const left = createEyeGraphic('');
   const right = createEyeGraphic('');
   const mouth = createMouthGraphic('');
-  const eyes = document.createElement('div');
-  eyes.className = 'face-mini-eyes';
-  eyes.append(left.el, right.el);
-  const face = document.createElement('div');
-  face.className = 'face-mini-face';
-  face.append(eyes, mouth.el);
+  // Nested <svg>s keep each part's own viewBox; x/y/width/height place it on the head (viewBox 0 0 200 240).
+  for (const [part, x, y, w, hgt] of /** @type {[SVGElement, number, number, number, number][]} */ ([
+    [left.el, 36, 86, 58, 35],
+    [right.el, 106, 86, 58, 35],
+    [mouth.el, 60, 148, 80, 51],
+  ])) {
+    part.setAttribute('x', String(x));
+    part.setAttribute('y', String(y));
+    part.setAttribute('width', String(w));
+    part.setAttribute('height', String(hgt));
+  }
+  const eyes = svg('g', {}, left.el, right.el);
+  const features = svg('g', {}, eyes, mouth.el);
+  const head = svg('ellipse', { class: 'head', cx: 100, cy: 124, rx: 80, ry: 104 });
+  const turned = svg('g', {}, head, features);
+  const el = svg('svg', rootAttrs('face-svg', '0 0 200 240', label), turned);
   return {
-    el: face,
+    el,
     /** @param {FrameView} frame */
     update(frame) {
       left.update(frame.left);
@@ -178,6 +197,13 @@ export function createFaceMini() {
       mouth.update(frame.shapes);
       eyes.classList.toggle('unclaimed', !frame.eyeClaimed);
       mouth.el.classList.toggle('unclaimed', !frame.expressionClaimed);
+      const yaw = clamp(frame.head.yaw, -1, 1);
+      const pitch = clamp(frame.head.pitch, -1, 1);
+      const roll = clamp(frame.head.roll, -1, 1);
+      // Turning narrows the oval and slides the features toward the turn; nodding slides them up/down.
+      head.setAttribute('rx', (80 * (1 - 0.12 * Math.abs(yaw))).toFixed(2));
+      features.setAttribute('transform', `translate(${(yaw * HEAD_YAW_SHIFT).toFixed(2)} ${(-pitch * HEAD_PITCH_SHIFT).toFixed(2)})`);
+      turned.setAttribute('transform', `rotate(${(roll * HEAD_ROLL_DEG).toFixed(2)} 100 124)`);
     },
   };
 }
