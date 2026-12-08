@@ -40,6 +40,7 @@ export const live = {
   'A module provides this part, but its values have not changed in the last few seconds: nothing was sent, or the headset is not tracking it (for example mouth tracking is turned off).': 'モジュールはこの部分に対応していますが、ここ数秒間値が変化していません。データが送られていないか、ヘッドセット側でトラッキングされていません（例：口のトラッキングがオフ）。',
   'No running module sends this part. The values are placeholders, not measurements.': '動作中のモジュールはこの部分を送信していません。表示中の値は測定値ではなく仮の値です。',
   'Head': '頭',
+  'Head pose': '頭の向き',
   'Rotation': '回転',
   'Expressions': '表情',
 
