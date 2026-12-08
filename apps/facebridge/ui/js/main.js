@@ -176,9 +176,11 @@ function buildLangMenu() {
     svg.append(el);
   }
   const current = LANGS.find((l) => l.id === lang);
-  langButton.replaceChildren(svg, h('span', null, lang === 'en' ? 'EN' : (current?.label ?? lang)));
-  langButton.setAttribute('aria-label', t('Language'));
-  langButton.title = t('Language');
+  // A short code keeps the button narrow next to the status lines; the menu shows the full language names.
+  langButton.replaceChildren(svg, h('span', null, lang.toUpperCase()));
+  const label = `${t('Language')}: ${current?.label ?? lang}`;
+  langButton.setAttribute('aria-label', label);
+  langButton.title = label;
   langMenu.setAttribute('aria-label', t('Language'));
   langMenu.replaceChildren(
     ...LANGS.map((l) =>
