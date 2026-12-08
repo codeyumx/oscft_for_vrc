@@ -72,7 +72,7 @@ partBadges.append(eyeBadge.el, mouthBadge.el);
 function updatePartBadges(frame) {
   const running = frame !== null && !backendError && state.phase === 'running';
   eyeBadge.set(running ? frame.data.eye : 'notProvided');
-  mouthBadge.set(running ? frame.data.expression : 'notProvided');
+  mouthBadge.set(running ? frame.data.mouth : 'notProvided');
 }
 updatePartBadges(null);
 const faceBox = h('div', { class: 'face-mini-face' }, /** @type {any} */ (faceMini.el));

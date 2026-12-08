@@ -196,7 +196,7 @@ export function createFaceGraphic(label) {
       right.update(frame.right);
       mouth.update(frame.shapes);
       eyes.classList.toggle('unclaimed', frame.data.eye !== 'live');
-      mouth.el.classList.toggle('unclaimed', frame.data.expression !== 'live');
+      mouth.el.classList.toggle('unclaimed', frame.data.mouth !== 'live');
       const headLive = frame.data.head === 'live';
       head.classList.toggle('no-data', !headLive);
       const yaw = headLive ? clamp(frame.head.yaw, -1, 1) : 0;

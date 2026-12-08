@@ -129,7 +129,8 @@
  * @property {EyeFrame} right
  * @property {number[]} shapes
  * @property {{ yaw: number, pitch: number, roll: number }} head
- * @property {{ eye: PartData, expression: PartData, head: PartData }} data  whether each part's values are module data
+ * @property {{ eye: PartData, expression: PartData, mouth: PartData, head: PartData }} data  whether each part's values
+ *   are changing module data; `expression` covers every non-eye shape, `mouth` only the lower-face shapes
  */
 
 /**

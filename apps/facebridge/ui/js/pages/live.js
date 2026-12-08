@@ -85,8 +85,8 @@ function createReadout() {
     update(f) {
       setEye(left, f.left, f.data.eye);
       setEye(right, f.right, f.data.eye);
-      setPartBadge(m.badge, f.data.expression);
-      if (f.data.expression === 'live') {
+      setPartBadge(m.badge, f.data.mouth);
+      if (f.data.mouth === 'live') {
         const p = mouthPose(f.shapes);
         m.open.textContent = pct(p.open);
         m.smile.textContent = `L ${p.smileLeft.toFixed(2)}, R ${p.smileRight.toFixed(2)}`;

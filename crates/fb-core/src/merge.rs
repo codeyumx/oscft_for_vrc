@@ -10,6 +10,15 @@ use serde::Serialize;
 /// `EyeSquintRight/Left` and `EyeWideRight/Left` (indices `0..EYE_SHAPES`) belong to the eye claimer.
 const EYE_SHAPES: usize = Expression::EyeWideLeft.index() + 1;
 
+/// Lower-face shapes behind the mouth status: cheek puff/suck, jaw, mouth, lips and tongue (`CheekPuffRight` through
+/// `TongueTwistLeft`, minus `NoseSneer*` in the middle of that range). Upper-face shapes (brows, cheek squint, nose)
+/// can come from the eye cameras (e.g. Pico 4) and keep changing when only mouth tracking is off, so they must not
+/// count.
+const MOUTH_SHAPES: [std::ops::Range<usize>; 2] = [
+    Expression::CheekPuffRight.index()..Expression::NoseSneerRight.index(),
+    Expression::MouthLowerDownRight.index()..Expression::TongueTwistLeft.index() + 1,
+];
+
 /// A part counts as live while its values changed this recently. Real tracking jitters constantly, so a part
 /// that holds perfectly still this long is not being tracked (e.g. mouth tracking switched off on the headset).
 pub const LIVE_WINDOW: Duration = Duration::from_secs(3);
@@ -23,9 +32,11 @@ struct Slot {
     head_valid: bool,
     /// Whether any frame of this run carried head data; stays set when later frames have none.
     head_seen: bool,
-    /// When the eye part (eye fields and eye-region shapes), the other shapes, and the head last changed.
+    /// When the eye part (eye fields and eye-region shapes), the other shapes, the mouth-region shapes, and the
+    /// head last changed.
     eye_changed: Option<Instant>,
     expression_changed: Option<Instant>,
+    mouth_changed: Option<Instant>,
     head_changed: Option<Instant>,
 }
 
@@ -43,12 +54,13 @@ pub enum PartData {
     Live,
 }
 
-/// [`PartData`] of the eye, expression and head parts.
+/// [`PartData`] of the eye, expression (every non-eye shape), mouth ([`MOUTH_SHAPES`] only) and head parts.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DataStatus {
     pub eye: PartData,
     pub expression: PartData,
+    pub mouth: PartData,
     pub head: PartData,
 }
 
@@ -95,6 +107,7 @@ impl Merger {
                 head_seen: false,
                 eye_changed: None,
                 expression_changed: None,
+                mouth_changed: None,
                 head_changed: None,
             });
         }
@@ -116,6 +129,9 @@ impl Merger {
         }
         if prev.shapes[EYE_SHAPES..] != frame.shapes[EYE_SHAPES..] {
             slot.expression_changed = Some(now);
+        }
+        if MOUTH_SHAPES.iter().any(|r| prev.shapes[r.clone()] != frame.shapes[r.clone()]) {
+            slot.mouth_changed = Some(now);
         }
         let head_valid = flags.contains(FrameFlags::HEAD);
         if head_valid && (!slot.head_valid || prev.head != frame.head) {
@@ -215,6 +231,7 @@ impl Merger {
         DataStatus {
             eye: part(eye, |s| s.eye_changed),
             expression: part(expression, |s| s.expression_changed),
+            mouth: part(expression, |s| s.mouth_changed),
             head,
         }
     }
@@ -348,6 +365,28 @@ mod tests {
         assert_eq!(status(&m, 10), (NoData, NoData, NoData), "a module that sent head data still provides it");
         m.release(2);
         assert_eq!(status(&m, 10), (NoData, NotProvided, NotProvided));
+    }
+
+    #[test]
+    fn mouth_goes_quiet_while_upper_face_shapes_keep_changing() {
+        let t0 = Instant::now();
+        let at = |secs: u64| t0 + Duration::from_secs(secs);
+        let mut m = Merger::default();
+        m.claim(1, BOTH, BOTH);
+        let mut f = TrackingFrame::default();
+        f.set_shape(Expression::JawOpen, 0.4);
+        f.set_shape(Expression::BrowInnerUpLeft, 0.1);
+        m.update(1, FrameFlags::EXPRESSION, &f, at(0));
+        let s = m.data_status(at(1));
+        assert_eq!((s.expression, s.mouth), (PartData::Live, PartData::Live));
+        // Mouth tracking switched off on the headset: mouth shapes drop to zero and stay there, brows keep moving.
+        f.set_shape(Expression::JawOpen, 0.0);
+        for (i, secs) in (2..=6).enumerate() {
+            f.set_shape(Expression::BrowInnerUpLeft, 0.2 + i as f32 * 0.1);
+            m.update(1, FrameFlags::EXPRESSION, &f, at(secs));
+        }
+        let s = m.data_status(at(6));
+        assert_eq!((s.expression, s.mouth), (PartData::Live, PartData::NoData));
     }
 
     #[test]
