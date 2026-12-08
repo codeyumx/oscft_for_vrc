@@ -189,15 +189,15 @@ pub async fn dismiss_notification(sup: Sup<'_>, id: u64) -> CmdResult<()> {
 #[tauri::command]
 pub async fn latest_frame(sup: Sup<'_>) -> CmdResult<FrameView> {
     let engine = sup.engine()?;
-    let (frame, claims) = engine.latest_frame();
-    Ok(FrameView::new(&frame, claims.eye, claims.expression))
+    let (frame, _) = engine.latest_frame();
+    Ok(FrameView::new(&frame, engine.data_status()))
 }
 
 #[tauri::command]
 pub async fn latest_raw_frame(sup: Sup<'_>) -> CmdResult<FrameView> {
     let engine = sup.engine()?;
-    let (frame, claims) = engine.latest_raw_frame();
-    Ok(FrameView::new(&frame, claims.eye, claims.expression))
+    let (frame, _) = engine.latest_raw_frame();
+    Ok(FrameView::new(&frame, engine.data_status()))
 }
 
 /// Chooses whether pushed `frame` events carry the merged input (`raw`) or the mutated output.

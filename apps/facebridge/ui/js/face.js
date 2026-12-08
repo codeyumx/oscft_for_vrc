@@ -164,8 +164,8 @@ const HEAD_YAW_SHIFT = 26;
 const HEAD_PITCH_SHIFT = 20;
 
 /**
- * A basic face: an oval head that turns with yaw/pitch/roll, with both eyes and the mouth placed inside it. Parts with
- * no module providing them are dimmed.
+ * A basic face: an oval head that turns with yaw/pitch/roll, with both eyes and the mouth placed inside it. Parts
+ * whose values are not module data are dimmed, and the head stays still (dashed outline) without head data.
  * @param {string} label  accessible name; empty hides the graphic from assistive technology
  */
 export function createFaceGraphic(label) {
@@ -195,11 +195,13 @@ export function createFaceGraphic(label) {
       left.update(frame.left);
       right.update(frame.right);
       mouth.update(frame.shapes);
-      eyes.classList.toggle('unclaimed', !frame.eyeClaimed);
-      mouth.el.classList.toggle('unclaimed', !frame.expressionClaimed);
-      const yaw = clamp(frame.head.yaw, -1, 1);
-      const pitch = clamp(frame.head.pitch, -1, 1);
-      const roll = clamp(frame.head.roll, -1, 1);
+      eyes.classList.toggle('unclaimed', frame.data.eye !== 'live');
+      mouth.el.classList.toggle('unclaimed', frame.data.expression !== 'live');
+      const headLive = frame.data.head === 'live';
+      head.classList.toggle('no-data', !headLive);
+      const yaw = headLive ? clamp(frame.head.yaw, -1, 1) : 0;
+      const pitch = headLive ? clamp(frame.head.pitch, -1, 1) : 0;
+      const roll = headLive ? clamp(frame.head.roll, -1, 1) : 0;
       // Turning narrows the oval and slides the features toward the turn; nodding slides them up/down.
       head.setAttribute('rx', (80 * (1 - 0.12 * Math.abs(yaw))).toFixed(2));
       features.setAttribute('transform', `translate(${(yaw * HEAD_YAW_SHIFT).toFixed(2)} ${(-pitch * HEAD_PITCH_SHIFT).toFixed(2)})`);

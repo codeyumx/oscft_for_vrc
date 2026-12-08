@@ -489,7 +489,7 @@ fn drive(
         match rx.recv() {
             Ok(Incoming::Msg(ChildMessage::Frame(f))) => {
                 let mut merger = lock(&inner.merger);
-                if let Some((frame, claims)) = merger.update(ctl.key, f.flags, &f.frame) {
+                if let Some((frame, claims)) = merger.update(ctl.key, f.flags, &f.frame, Instant::now()) {
                     inner.submit(&frame, claims);
                 }
             }
@@ -606,7 +606,7 @@ fn check_live_data(
         }
         match rx.recv_timeout(deadline.saturating_duration_since(Instant::now())) {
             Ok(Incoming::Msg(ChildMessage::Frame(f))) => {
-                lock(&inner.merger).update(ctl.key, f.flags, &f.frame);
+                lock(&inner.merger).update(ctl.key, f.flags, &f.frame, Instant::now());
                 live.feed(&f.frame);
             }
             Ok(Incoming::Msg(ChildMessage::TeardownDone)) => return Probe::Ended(End::TeardownDone),

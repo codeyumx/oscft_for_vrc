@@ -129,8 +129,13 @@
  * @property {EyeFrame} right
  * @property {number[]} shapes
  * @property {{ yaw: number, pitch: number, roll: number }} head
- * @property {boolean} eyeClaimed
- * @property {boolean} expressionClaimed
+ * @property {{ eye: PartData, expression: PartData, head: PartData }} data  whether each part's values are module data
+ */
+
+/**
+ * `live`: values come from a module; `noData`: a module provides the part but has sent nothing yet (placeholders);
+ * `notProvided`: no running module provides it.
+ * @typedef {'live'|'noData'|'notProvided'} PartData
  */
 
 /**

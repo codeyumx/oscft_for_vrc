@@ -4,6 +4,7 @@ use std::net::SocketAddr;
 
 use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
+use fb_core::DataStatus;
 use fb_osc::OscConfig;
 use fb_tracking::{Expression, SHAPE_COUNT, SingleEye, TrackingFrame};
 use serde::{Deserialize, Serialize};
@@ -33,8 +34,9 @@ pub struct FrameView {
     /// One weight per `Expression`, in index order (names from the `expression_names` command).
     pub shapes: Vec<f32>,
     pub head: HeadView,
-    pub eye_claimed: bool,
-    pub expression_claimed: bool,
+    /// Whether eye / expression / head values are module data, placeholders, or not provided (so zeros can be
+    /// told apart from missing data).
+    pub data: DataStatus,
 }
 
 /// Three decimals are far below what a progress bar can show and keep the per-frame JSON small.
@@ -52,14 +54,13 @@ fn eye_view(e: &SingleEye) -> EyeView {
 }
 
 impl FrameView {
-    pub fn new(frame: &TrackingFrame, eye_claimed: bool, expression_claimed: bool) -> Self {
+    pub fn new(frame: &TrackingFrame, data: DataStatus) -> Self {
         Self {
             left: eye_view(&frame.eye.left),
             right: eye_view(&frame.eye.right),
             shapes: frame.shapes.iter().map(|&w| round3(w)).collect(),
             head: HeadView { yaw: round3(frame.head.yaw), pitch: round3(frame.head.pitch), roll: round3(frame.head.roll) },
-            eye_claimed,
-            expression_claimed,
+            data,
         }
     }
 }
@@ -169,11 +170,10 @@ mod tests {
         let mut frame = TrackingFrame::default();
         frame.set_shape(Expression::JawOpen, 0.123_456);
         frame.eye.left.openness = 0.9999;
-        let view = FrameView::new(&frame, true, false);
+        let view = FrameView::new(&frame, DataStatus::default());
         assert_eq!(view.shapes.len(), SHAPE_COUNT);
         assert_eq!(view.shapes[Expression::JawOpen.index()], 0.123);
         assert_eq!(view.left.openness, 1.0);
-        assert!(view.eye_claimed && !view.expression_claimed);
         assert_eq!(expression_names()[Expression::JawOpen.index()], "JawOpen");
     }
 

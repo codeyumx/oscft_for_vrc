@@ -2,7 +2,7 @@
 
 use crate::config::{EngineConfig, ModuleEntry, ModuleOptions, Paths, load_config, save_config, write_json_atomic};
 use crate::host::{discover_module_host, probe_modules};
-use crate::merge::{Merger, RunKey};
+use crate::merge::{DataStatus, Merger, RunKey};
 use crate::notifications::Notifications;
 use crate::run::{self, RunCtl};
 use crate::settings::Schema;
@@ -497,6 +497,13 @@ impl Engine {
     /// The merged frame before calibration, correctors, adjustment and filtering.
     pub fn latest_raw_frame(&self) -> (TrackingFrame, Claims) {
         lock(&self.inner.merger).merged()
+    }
+
+    /// Per part (eye / expression / head) of [`Self::latest_frame`] / [`Self::latest_raw_frame`]: changing module
+    /// data, provided by a module but not changing lately (nothing sent, or the device is not tracking it), or not
+    /// provided at all.
+    pub fn data_status(&self) -> DataStatus {
+        lock(&self.inner.merger).data_status(std::time::Instant::now())
     }
 
     /// Installs a `.zip` or a module folder (replacing an existing install of the same module id). The new module

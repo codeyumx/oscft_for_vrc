@@ -40,7 +40,46 @@ const faceMiniHost = /** @type {HTMLAnchorElement} */ (document.getElementById('
 const langButton = /** @type {HTMLButtonElement} */ (document.getElementById('lang-button'));
 const langMenu = /** @type {HTMLElement} */ (document.getElementById('lang-menu'));
 const faceMini = createFaceGraphic('');
-const faceBox = h('div', { class: 'face-mini-face' }, /** @type {any} */ (faceMini.el));
+
+/** Sidebar status badge per tracked part: ✓ changing data, › provided but not arriving, – not provided. */
+const PART_ICONS = /** @type {Record<import('./types.js').PartData, { icon: string, cls: string, state: string }>} */ ({
+  live: { icon: '\u2713', cls: 'ok', state: t('Receiving tracking data') },
+  noData: { icon: '\u203A', cls: 'warn', state: t('Supported, but no data is arriving') },
+  notProvided: { icon: '\u2013', cls: 'off', state: t('Not available from the module') },
+});
+
+/** @param {string} label */
+function createPartBadge(label) {
+  const icon = h('span', { class: 'part-icon', 'aria-hidden': 'true' });
+  const el = h('span', { class: 'part-badge' }, icon, label);
+  return {
+    el,
+    /** @param {import('./types.js').PartData} part */
+    set(part) {
+      const info = PART_ICONS[part];
+      el.className = `part-badge ${info.cls}`;
+      icon.textContent = info.icon;
+      el.title = `${label}: ${info.state}`;
+    },
+  };
+}
+
+const eyeBadge = createPartBadge(t('Eye'));
+const mouthBadge = createPartBadge(t('Mouth'));
+eyeBadge.set('notProvided');
+mouthBadge.set('notProvided');
+/** @param {import('./types.js').FrameView} frame */
+function updateFaceBox(frame) {
+  faceMini.update(frame);
+  eyeBadge.set(frame.data.eye);
+  mouthBadge.set(frame.data.expression);
+}
+const faceBox = h(
+  'div',
+  { class: 'face-mini-face' },
+  /** @type {any} */ (faceMini.el),
+  h('div', { class: 'part-badges' }, eyeBadge.el, mouthBadge.el),
+);
 const moduleInfo = h('div', { class: 'side-modules' });
 faceMiniHost.append(faceBox, moduleInfo);
 
@@ -101,7 +140,7 @@ function updateSideBox() {
     faceMiniHost.href = '#/live';
     faceMiniHost.title = t('Tracking preview. Click to open the Live page.');
     faceMiniHost.setAttribute('aria-label', t('Tracking preview, open the Live page'));
-    if (lastFrame) faceMini.update(lastFrame);
+    if (lastFrame) updateFaceBox(lastFrame);
     return;
   }
   faceMiniHost.href = '#/modules';
@@ -221,7 +260,7 @@ appUpdate.addEventListener('click', () => {
 });
 window.addEventListener('hashchange', navigate);
 onFrame((frame) => {
-  if (!faceMiniHost.hidden && !faceBox.hidden) faceMini.update(frame);
+  if (!faceMiniHost.hidden && !faceBox.hidden) updateFaceBox(frame);
 });
 onState(() => {
   updateChrome();

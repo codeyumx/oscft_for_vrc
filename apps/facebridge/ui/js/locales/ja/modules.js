@@ -121,7 +121,7 @@ export const modules = {
   'Enable {name}': '{name} を有効にする',
   '{name} settings': '{name} の設定',
   'Install from module .zip\u2026': 'モジュールの .zip からインストール\u2026',
-  'Usually the best way to install a module': '通常はこの方法でのインストールがおすすめです',
+  'Recommended: usually the best way to install a module': 'おすすめ：通常はこの方法でのインストールが最適です',
   'Recommended': 'おすすめ',
   'Install from folder\u2026': 'フォルダーからインストール\u2026',
   'Import all from VRCFaceTracking\u2026': 'VRCFaceTracking からすべてインポート\u2026',

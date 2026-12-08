@@ -265,9 +265,9 @@ impl Supervisor {
                     continue;
                 }
                 if let Some(engine) = sup.running_engine() {
-                    let (frame, claims) =
+                    let (frame, _) =
                         if sup.live_raw.load(Ordering::SeqCst) { engine.latest_raw_frame() } else { engine.latest_frame() };
-                    let view = FrameView::new(&frame, claims.eye, claims.expression);
+                    let view = FrameView::new(&frame, engine.data_status());
                     if last.as_ref() != Some(&view) {
                         let _ = app.emit(EVENT_FRAME, &view);
                         last = Some(view);

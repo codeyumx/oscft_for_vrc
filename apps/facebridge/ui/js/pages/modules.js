@@ -321,7 +321,7 @@ function createCard(id) {
  * @returns {import('../main.js').PageHandle}
  */
 export function mountModules(root) {
-  const installZip = h('button', { type: 'button', role: 'menuitem' }, t('Install from module .zip\u2026'), h('span', { class: 'badge ok menu-tag', title: t('Usually the best way to install a module') }, `\u2605 ${t('Recommended')}`));
+  const installZip = h('button', { type: 'button', role: 'menuitem' }, t('Install from module .zip\u2026'), h('span', { class: 'badge ok menu-tag', title: t('Recommended: usually the best way to install a module'), 'aria-label': t('Recommended') }, '\u2605'));
   const installFolder = h('button', { type: 'button', role: 'menuitem' }, t('Install from folder\u2026'));
   const importVrcft = h('button', { type: 'button', role: 'menuitem' }, t('Import all from VRCFaceTracking\u2026'));
   const installMenu = h('div', { class: 'menu', role: 'menu', hidden: true }, installZip, installFolder, importVrcft);

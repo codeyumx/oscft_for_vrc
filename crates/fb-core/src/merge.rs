@@ -1,11 +1,18 @@
 //! Claim arbitration and frame merging. Pure data structures: no processes, no I/O.
 
+use std::time::{Duration, Instant};
+
 use fb_osc::Claims;
 use fb_protocol::FrameFlags;
 use fb_tracking::{Expression, TrackingFrame};
+use serde::Serialize;
 
 /// `EyeSquintRight/Left` and `EyeWideRight/Left` (indices `0..EYE_SHAPES`) belong to the eye claimer.
 const EYE_SHAPES: usize = Expression::EyeWideLeft.index() + 1;
+
+/// A part counts as live while its values changed this recently. Real tracking jitters constantly, so a part
+/// that holds perfectly still this long is not being tracked (e.g. mouth tracking switched off on the headset).
+pub const LIVE_WINDOW: Duration = Duration::from_secs(3);
 
 /// Identifies one module host process (unique per spawn, so late frames of a dead run are ignored).
 pub type RunKey = u64;
@@ -14,6 +21,35 @@ struct Slot {
     key: RunKey,
     frame: TrackingFrame,
     head_valid: bool,
+    /// Whether any frame of this run carried head data; stays set when later frames have none.
+    head_seen: bool,
+    /// When the eye part (eye fields and eye-region shapes), the other shapes, and the head last changed.
+    eye_changed: Option<Instant>,
+    expression_changed: Option<Instant>,
+    head_changed: Option<Instant>,
+}
+
+/// Where a part of the merged frame stands, so zero values can be told apart from missing data.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum PartData {
+    /// No running module provides this part (unclaimed, or for head: none of the owners sends head data).
+    #[default]
+    NotProvided,
+    /// A module provides this part but its values have not changed within [`LIVE_WINDOW`] (nothing sent yet, or
+    /// the device is not tracking it); the values are placeholders or frozen.
+    NoData,
+    /// The values come from the module and are changing.
+    Live,
+}
+
+/// [`PartData`] of the eye, expression and head parts.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DataStatus {
+    pub eye: PartData,
+    pub expression: PartData,
+    pub head: PartData,
 }
 
 /// Which module owns eye / expression, plus the latest frame of each owner.
@@ -52,21 +88,42 @@ impl Merger {
             self.expression_owner = Some(key);
         }
         if (granted.eye || granted.expression) && !self.slots.iter().any(|s| s.key == key) {
-            self.slots.push(Slot { key, frame: TrackingFrame::default(), head_valid: false });
+            self.slots.push(Slot {
+                key,
+                frame: TrackingFrame::default(),
+                head_valid: false,
+                head_seen: false,
+                eye_changed: None,
+                expression_changed: None,
+                head_changed: None,
+            });
         }
         granted
     }
 
-    /// Stores a frame from `key`. Returns the new merged frame, or `None` if `key` holds no claim.
+    /// Stores a frame from `key`, received at `now`. Returns the new merged frame, or `None` if `key` holds no claim.
     pub fn update(
         &mut self,
         key: RunKey,
         flags: FrameFlags,
         frame: &TrackingFrame,
+        now: Instant,
     ) -> Option<(TrackingFrame, Claims)> {
         let slot = self.slots.iter_mut().find(|s| s.key == key)?;
+        let prev = &slot.frame;
+        if prev.eye != frame.eye || prev.shapes[..EYE_SHAPES] != frame.shapes[..EYE_SHAPES] {
+            slot.eye_changed = Some(now);
+        }
+        if prev.shapes[EYE_SHAPES..] != frame.shapes[EYE_SHAPES..] {
+            slot.expression_changed = Some(now);
+        }
+        let head_valid = flags.contains(FrameFlags::HEAD);
+        if head_valid && (!slot.head_valid || prev.head != frame.head) {
+            slot.head_changed = Some(now);
+        }
         slot.frame = *frame;
-        slot.head_valid = flags.contains(FrameFlags::HEAD);
+        slot.head_valid = head_valid;
+        slot.head_seen |= head_valid;
         Some(self.merged())
     }
 
@@ -132,6 +189,34 @@ impl Merger {
             out.head = s.frame.head;
         }
         (out, Claims { eye: self.eye_owner.is_some(), expression: self.expression_owner.is_some() })
+    }
+
+    /// Whether each part of [`Self::merged`] is changing module data ([`PartData::Live`]), provided by a module but
+    /// not changing within [`LIVE_WINDOW`] of `now` ([`PartData::NoData`]), or not provided at all. A module
+    /// provides head data once any of its frames carried some.
+    pub fn data_status(&self, now: Instant) -> DataStatus {
+        let find = |owner: Option<RunKey>| owner.and_then(|k| self.slots.iter().find(|s| s.key == k));
+        let recent = |t: Option<Instant>| t.is_some_and(|t| now.saturating_duration_since(t) < LIVE_WINDOW);
+        let eye = find(self.eye_owner);
+        let expression = find(self.expression_owner);
+        let part = |slot: Option<&Slot>, changed: fn(&Slot) -> Option<Instant>| match slot {
+            None => PartData::NotProvided,
+            Some(s) if recent(changed(s)) => PartData::Live,
+            Some(_) => PartData::NoData,
+        };
+        let owners = || [expression, eye].into_iter().flatten();
+        let head = if owners().any(|s| recent(s.head_changed)) {
+            PartData::Live
+        } else if owners().any(|s| s.head_seen) {
+            PartData::NoData
+        } else {
+            PartData::NotProvided
+        };
+        DataStatus {
+            eye: part(eye, |s| s.eye_changed),
+            expression: part(expression, |s| s.expression_changed),
+            head,
+        }
     }
 }
 
@@ -216,11 +301,11 @@ mod tests {
         let mut m = Merger::default();
         m.claim(1, BOTH, EYE);
         m.claim(2, EXPR, EXPR);
-        let (merged, claims) = m.update(1, FrameFlags::EYE, &eye_frame(0.3)).unwrap();
+        let (merged, claims) = m.update(1, FrameFlags::EYE, &eye_frame(0.3), Instant::now()).unwrap();
         assert_eq!(claims, BOTH);
         assert_eq!(merged.eye.left.gaze_x, 0.3);
         assert_eq!(merged.shape(Expression::JawOpen), 0.0);
-        let (merged, _) = m.update(2, FrameFlags::EXPRESSION, &expr_frame(0.6)).unwrap();
+        let (merged, _) = m.update(2, FrameFlags::EXPRESSION, &expr_frame(0.6), Instant::now()).unwrap();
         assert_eq!(merged.eye.left.gaze_x, 0.3, "expression owner does not overwrite eye data");
         assert_eq!(merged.shape(Expression::JawOpen), 0.6);
         assert_eq!(merged.head.yaw, 0.0, "no head flag, no head data");
@@ -231,12 +316,38 @@ mod tests {
         let mut m = Merger::default();
         m.claim(1, BOTH, EYE);
         m.claim(2, EXPR, EXPR);
-        m.update(1, FrameFlags::EYE | FrameFlags::HEAD, &eye_frame(0.0));
+        m.update(1, FrameFlags::EYE | FrameFlags::HEAD, &eye_frame(0.0), Instant::now());
         assert_eq!(m.merged().0.head.yaw, 11.0);
-        let (merged, _) = m.update(2, FrameFlags::EXPRESSION | FrameFlags::HEAD, &expr_frame(0.0)).unwrap();
+        let (merged, _) = m.update(2, FrameFlags::EXPRESSION | FrameFlags::HEAD, &expr_frame(0.0), Instant::now()).unwrap();
         assert_eq!(merged.head.yaw, 22.0);
-        let (merged, _) = m.update(2, FrameFlags::EXPRESSION, &expr_frame(0.0)).unwrap();
+        let (merged, _) = m.update(2, FrameFlags::EXPRESSION, &expr_frame(0.0), Instant::now()).unwrap();
         assert_eq!(merged.head.yaw, 11.0, "falls back to the eye owner when the expression owner has none");
+    }
+
+    #[test]
+    fn data_status_is_live_only_while_a_provided_part_keeps_changing() {
+        let t0 = Instant::now();
+        let at = |secs: u64| t0 + Duration::from_secs(secs);
+        let status = |m: &Merger, secs| {
+            let s = m.data_status(at(secs));
+            (s.eye, s.expression, s.head)
+        };
+        use PartData::{Live, NoData, NotProvided};
+        let mut m = Merger::default();
+        assert_eq!(status(&m, 0), (NotProvided, NotProvided, NotProvided));
+        m.claim(1, BOTH, EYE);
+        assert_eq!(status(&m, 0), (NoData, NotProvided, NotProvided), "claimed but nothing sent yet");
+        m.update(1, FrameFlags::EYE, &eye_frame(0.3), at(0));
+        assert_eq!(status(&m, 1), (Live, NotProvided, NotProvided), "head values without the head flag do not count");
+        m.update(1, FrameFlags::EYE, &eye_frame(0.3), at(5));
+        assert_eq!(status(&m, 5), (NoData, NotProvided, NotProvided), "frames that stop changing are not tracking");
+        m.claim(2, EXPR, EXPR);
+        m.update(2, FrameFlags::EXPRESSION | FrameFlags::HEAD, &expr_frame(0.6), at(5));
+        assert_eq!(status(&m, 6), (NoData, Live, Live));
+        m.update(2, FrameFlags::EXPRESSION, &expr_frame(0.6), at(6));
+        assert_eq!(status(&m, 10), (NoData, NoData, NoData), "a module that sent head data still provides it");
+        m.release(2);
+        assert_eq!(status(&m, 10), (NoData, NotProvided, NotProvided));
     }
 
     #[test]
@@ -253,8 +364,8 @@ mod tests {
         for e in [Expression::EyeSquintRight, Expression::EyeSquintLeft, Expression::EyeWideRight, Expression::EyeWideLeft] {
             expr.set_shape(e, 0.99); // must lose against the eye owner
         }
-        m.update(2, FrameFlags::EXPRESSION, &expr);
-        let (merged, _) = m.update(1, FrameFlags::EYE, &eye).unwrap();
+        m.update(2, FrameFlags::EXPRESSION, &expr, Instant::now());
+        let (merged, _) = m.update(1, FrameFlags::EYE, &eye, Instant::now()).unwrap();
         assert_eq!(
             [
                 merged.shape(Expression::EyeSquintRight),
@@ -273,7 +384,7 @@ mod tests {
         m.claim(1, BOTH, EYE);
         let mut eye = eye_frame(0.3);
         eye.set_shape(Expression::EyeWideLeft, 0.4);
-        let (merged, claims) = m.update(1, FrameFlags::EYE, &eye).unwrap();
+        let (merged, claims) = m.update(1, FrameFlags::EYE, &eye, Instant::now()).unwrap();
         assert_eq!(claims, EYE);
         assert_eq!(merged.shape(Expression::EyeWideLeft), 0.4);
         assert_eq!(merged.shape(Expression::JawOpen), 0.0, "non-eye shapes of an eye-only module are ignored");
@@ -286,7 +397,7 @@ mod tests {
         m.claim(2, EXPR, EXPR);
         let mut expr = expr_frame(0.6);
         expr.set_shape(Expression::EyeSquintLeft, 0.5);
-        let (merged, _) = m.update(2, FrameFlags::EXPRESSION, &expr).unwrap();
+        let (merged, _) = m.update(2, FrameFlags::EXPRESSION, &expr, Instant::now()).unwrap();
         assert_eq!(merged.shape(Expression::EyeSquintLeft), 0.5);
     }
 
@@ -296,7 +407,7 @@ mod tests {
         assert_eq!(m.claim(5, BOTH, BOTH), BOTH);
         let mut f = expr_frame(0.4);
         f.eye.right.openness = 0.5;
-        let (merged, claims) = m.update(5, FrameFlags::EYE | FrameFlags::EXPRESSION | FrameFlags::HEAD, &f).unwrap();
+        let (merged, claims) = m.update(5, FrameFlags::EYE | FrameFlags::EXPRESSION | FrameFlags::HEAD, &f, Instant::now()).unwrap();
         assert_eq!(claims, BOTH);
         assert_eq!(merged, f);
     }
@@ -305,7 +416,7 @@ mod tests {
     fn frames_from_non_claimers_are_ignored() {
         let mut m = Merger::default();
         m.claim(1, BOTH, EYE);
-        assert!(m.update(9, FrameFlags::EYE, &eye_frame(0.5)).is_none());
+        assert!(m.update(9, FrameFlags::EYE, &eye_frame(0.5), Instant::now()).is_none());
         assert_eq!(m.merged().0, TrackingFrame::default());
     }
 
@@ -314,8 +425,8 @@ mod tests {
         let mut m = Merger::default();
         m.claim(1, BOTH, EYE);
         m.claim(2, EXPR, EXPR);
-        m.update(1, FrameFlags::EYE, &eye_frame(0.3));
-        m.update(2, FrameFlags::EXPRESSION, &expr_frame(0.6));
+        m.update(1, FrameFlags::EYE, &eye_frame(0.3), Instant::now());
+        m.update(2, FrameFlags::EXPRESSION, &expr_frame(0.6), Instant::now());
         let (merged, claims) = m.release(1).unwrap();
         assert_eq!(claims, EXPR);
         assert_eq!(merged.eye.left.gaze_x, 0.0);
@@ -334,7 +445,7 @@ mod tests {
         m.claim(1, BOTH, BOTH);
         let mut f = expr_frame(0.4);
         f.eye.left.gaze_x = 0.3;
-        m.update(1, FrameFlags::EYE | FrameFlags::EXPRESSION, &f);
+        m.update(1, FrameFlags::EYE | FrameFlags::EXPRESSION, &f, Instant::now());
         let (merged, claims) = m.release_parts(1, EYE).unwrap();
         assert_eq!(claims, EXPR);
         assert_eq!(merged.eye.left.gaze_x, 0.0);
@@ -342,10 +453,10 @@ mod tests {
         assert_eq!(m.unclaimed(), EYE);
         assert!(m.release_parts(1, EYE).is_none(), "already released");
         assert!(m.release_parts(2, EXPR).is_none(), "not the owner");
-        assert!(m.update(1, FrameFlags::EXPRESSION, &f).is_some(), "frames for the kept part are still accepted");
+        assert!(m.update(1, FrameFlags::EXPRESSION, &f, Instant::now()).is_some(), "frames for the kept part are still accepted");
         let (merged, claims) = m.release_parts(1, EXPR).unwrap();
         assert_eq!((claims, merged), (NONE, TrackingFrame::default()));
-        assert!(m.update(1, FrameFlags::EXPRESSION, &f).is_none(), "no claim left, no slot");
+        assert!(m.update(1, FrameFlags::EXPRESSION, &f, Instant::now()).is_none(), "no claim left, no slot");
         assert_eq!(m.claim(2, BOTH, BOTH), BOTH);
     }
 

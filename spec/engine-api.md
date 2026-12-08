@@ -225,6 +225,7 @@ pub enum AdjustGroup { .. }   // ALL, name() (camelCase JSON key), label() (UI t
 impl Engine {
     pub fn latest_frame(&self) -> (TrackingFrame, fb_osc::Claims);       // the OUTPUT: merged frame after mutation, what OSC sends
     pub fn latest_raw_frame(&self) -> (TrackingFrame, fb_osc::Claims);   // the merged frame before mutation
+    pub fn data_status(&self) -> DataStatus;   // per part (eye / expression / head): Live (changed within LIVE_WINDOW), NoData (provided but not changing: nothing sent / device not tracking it) or NotProvided
     pub fn mutation_config(&self) -> MutationConfig;
     pub fn set_mutation_config(&self, cfg: MutationConfig) -> anyhow::Result<MutationConfig>;  // sanitize, apply live, persist config.json, emit MutationChanged; offline: store only
     pub fn calibration(&self) -> CalibrationData;
