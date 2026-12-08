@@ -58,6 +58,8 @@ pub struct AppStateView {
     module_updates: Vec<ModuleUpdate>,
     /// Whether closing the window hides it to the tray (`app-settings.json`).
     close_to_tray: bool,
+    /// Whether the sidebar shows the tiny tracking preview (`app-settings.json`).
+    face_preview: bool,
 }
 
 /// Reads the persisted config for the Settings page.
@@ -95,6 +97,7 @@ pub async fn get_state(sup: Sup<'_>) -> CmdResult<AppStateView> {
             app_update: sup.updates.app_update(),
             module_updates,
             close_to_tray: sup.settings().close_to_tray,
+            face_preview: sup.settings().face_preview,
         })
     })
     .await
@@ -250,7 +253,7 @@ pub fn get_adjust_groups() -> Vec<AdjustGroupView> {
     AdjustGroup::ALL.iter().map(|g| AdjustGroupView::new(*g)).collect()
 }
 
-/// Tells the backend whether the Live view is open (frames are only pushed while it is).
+/// Tells the backend whether the Live view is open (frames are pushed while it is, or while the sidebar preview is on).
 #[tauri::command]
 pub fn set_live(sup: Sup<'_>, live: bool) {
     sup.set_live(live);
@@ -310,6 +313,13 @@ pub async fn set_close_to_tray(app: AppHandle, sup: Sup<'_>, enabled: bool) -> C
         crate::set_tray_visible(&app, enabled).map_err(|e| format!("tray icon: {e}"))
     })
     .await
+}
+
+/// Shows or hides the sidebar tracking preview and saves it to `app-settings.json`.
+#[tauri::command]
+pub async fn set_face_preview(sup: Sup<'_>, enabled: bool) -> CmdResult<()> {
+    let sup = Arc::clone(sup.inner());
+    blocking(move || sup.set_face_preview(enabled).map_err(|e| format!("{e:#}"))).await
 }
 
 /// Saves the module host / .NET root paths and restarts the engine so they take effect.

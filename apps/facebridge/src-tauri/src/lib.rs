@@ -105,6 +105,7 @@ pub fn run() {
             commands::set_check_module_updates,
             commands::set_check_app_updates,
             commands::set_close_to_tray,
+            commands::set_face_preview,
             commands::set_host_paths,
             commands::restart_engine,
             commands::pick_path,

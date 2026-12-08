@@ -152,6 +152,9 @@ function moduleSummary(m) {
  */
 export function mountHome(root) {
   const page = h('div', { class: 'page' });
+  // Built once and moved into each re-render, so a click in progress keeps its disabled state.
+  const restart = h('button', { type: 'button', class: 'primary' }, '\u21BB Restart modules');
+  restart.addEventListener('click', () => runButton(restart, async () => { await api.restartModules(); await refresh(); }, 'Modules restarting'));
   root.append(page);
 
   function update() {
@@ -163,10 +166,11 @@ export function mountHome(root) {
     const scrollTop = page.querySelector('.message-list')?.scrollTop ?? 0;
 
     page.replaceChildren();
+    restart.disabled = !(state.phase === 'running' && snap !== null);
     append(
       page,
       [
-      h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Home'), h('p', { class: 'sub' }, 'Tracking status at a glance.'))),
+      h('div', { class: 'page-head' }, h('div', null, h('h1', null, 'Home'), h('p', { class: 'sub' }, 'Tracking status at a glance.')), restart),
       banner,
       notifications.length ? messagesSection(notifications, scrollTop) : null,
       h('div', { class: 'grid-2' }, oscCard(), avatarCard()),

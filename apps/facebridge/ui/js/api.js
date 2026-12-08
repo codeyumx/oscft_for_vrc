@@ -117,6 +117,8 @@ export const api = {
   setCheckAppUpdates: (enabled) => invoke('set_check_app_updates', { enabled }),
   /** @param {boolean} enabled */
   setCloseToTray: (enabled) => invoke('set_close_to_tray', { enabled }),
+  /** @param {boolean} enabled */
+  setFacePreview: (enabled) => invoke('set_face_preview', { enabled }),
   restartEngine: () => invoke('restart_engine'),
   /**
    * @param {boolean} folder

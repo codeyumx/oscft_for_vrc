@@ -3,8 +3,9 @@
 
 import { api } from './api.js';
 import { errMsg, h, toast } from './dom.js';
+import { createFaceMini } from './face.js';
 import { initPopups } from './popups.js';
-import { backendError, init, onState, state } from './store.js';
+import { backendError, init, lastFrame, onFrame, onState, state } from './store.js';
 import { mountHome } from './pages/home.js';
 import { mountLive } from './pages/live.js';
 import { mountModules } from './pages/modules.js';
@@ -33,6 +34,9 @@ const nav = /** @type {HTMLElement} */ (document.getElementById('nav'));
 const sidebarStatus = /** @type {HTMLElement} */ (document.getElementById('sidebar-status'));
 const brandVersion = /** @type {HTMLElement} */ (document.getElementById('brand-version'));
 const appUpdate = /** @type {HTMLButtonElement} */ (document.getElementById('app-update'));
+const faceMiniHost = /** @type {HTMLElement} */ (document.getElementById('face-mini'));
+const faceMini = createFaceMini();
+faceMiniHost.append(faceMini.el);
 
 /** @type {PageHandle | null} */
 let current = null;
@@ -88,6 +92,10 @@ function updateChrome() {
   }
   const snapshot = state.snapshot;
 
+  faceMiniHost.hidden = !state.facePreview;
+  faceMiniHost.classList.toggle('idle', backendError !== null || state.phase !== 'running');
+  if (!faceMiniHost.hidden && lastFrame) faceMini.update(lastFrame);
+
   const notifications = snapshot?.notifications ?? [];
   if (homeBadge) {
     homeBadge.hidden = notifications.length === 0;
@@ -116,6 +124,9 @@ appUpdate.addEventListener('click', () => {
   if (state.appUpdate) api.openUrl(state.appUpdate.releaseUrl).catch((e) => toast(errMsg(e), 'error'));
 });
 window.addEventListener('hashchange', navigate);
+onFrame((frame) => {
+  if (!faceMiniHost.hidden) faceMini.update(frame);
+});
 onState(() => {
   updateChrome();
   current?.update();

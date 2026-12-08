@@ -29,6 +29,7 @@ export const state = {
   appUpdate: null,
   moduleUpdates: [],
   closeToTray: true,
+  facePreview: true,
 };
 
 /** @type {LogEntry[]} */

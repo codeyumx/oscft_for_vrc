@@ -61,6 +61,9 @@ export function mountSettings(root) {
   const closeToTray = h('input', { type: 'checkbox', id: 's-tray' });
   const closeToTraySwitch = h('label', { class: 'switch', for: 's-tray' }, closeToTray, h('span', { class: 'track', 'aria-hidden': 'true' }), h('span', null, 'Close to system tray'));
   let traySaving = false;
+  const facePreview = h('input', { type: 'checkbox', id: 's-face-preview', 'aria-describedby': 's-face-preview-hint' });
+  const facePreviewSwitch = h('label', { class: 'switch', for: 's-face-preview' }, facePreview, h('span', { class: 'track', 'aria-hidden': 'true' }), h('span', null, 'Show tracking preview in the sidebar'));
+  let facePreviewSaving = false;
 
   const configError = h('div', { class: 'banner error', role: 'alert', hidden: true });
   const dataDir = h('dd', { class: 'mono' });
@@ -114,6 +117,7 @@ export function mountSettings(root) {
     { class: 'form card', 'aria-labelledby': 'window-set-h' },
     h('h2', { id: 'window-set-h' }, 'Window'),
     h('div', { class: 'field' }, h('span', { class: 'label' }, 'Closing'), h('div', { class: 'control' }, closeToTraySwitch)),
+    h('div', { class: 'field' }, h('span', { class: 'label' }, 'Sidebar'), h('div', { class: 'control' }, facePreviewSwitch), h('div', { class: 'hint', id: 's-face-preview-hint' }, 'A tiny animated face at the bottom of the sidebar that follows your eyes and mouth, so you can see at a glance that tracking data is arriving.')),
   );
 
   oscForm.addEventListener('submit', (e) => e.preventDefault());
@@ -206,6 +210,22 @@ export function mountSettings(root) {
     await refresh();
   });
 
+  facePreview.addEventListener('change', async () => {
+    const enabled = facePreview.checked;
+    facePreviewSaving = true;
+    facePreview.disabled = true;
+    try {
+      await api.setFacePreview(enabled);
+    } catch (e) {
+      facePreview.checked = !enabled;
+      toast(errMsg(e), 'error');
+    } finally {
+      facePreviewSaving = false;
+      facePreview.disabled = false;
+    }
+    await refresh();
+  });
+
   /**
    * @param {HTMLInputElement} input
    * @param {boolean} folder
@@ -264,6 +284,7 @@ export function mountSettings(root) {
     if (!appUpdatesSaving) checkAppUpdates.checked = state.checkAppUpdates;
     if (!updatesSaving) checkUpdates.checked = state.checkModuleUpdates;
     if (!traySaving) closeToTray.checked = state.closeToTray;
+    if (!facePreviewSaving) facePreview.checked = state.facePreview;
     if (osc || state.snapshot) filled = true;
   }
 

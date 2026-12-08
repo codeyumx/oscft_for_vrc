@@ -99,6 +99,7 @@
  * @property {AppUpdate|null} appUpdate  a newer OSCFT for VRC release than this build (null while the app check is off)
  * @property {ModuleUpdate[]} moduleUpdates  installed modules with a newer release (empty while the module check is off)
  * @property {boolean} closeToTray  whether closing the window hides it to the tray instead of quitting
+ * @property {boolean} facePreview  whether the sidebar shows the tiny eye/mouth tracking preview
  */
 
 /**

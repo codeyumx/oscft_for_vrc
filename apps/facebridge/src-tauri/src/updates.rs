@@ -33,11 +33,13 @@ pub struct AppSettings {
     pub check_app_updates: bool,
     /// Closing the window hides it to a tray icon (tracking keeps running); off = no tray icon, closing quits.
     pub close_to_tray: bool,
+    /// The sidebar shows a tiny eye/mouth preview, so tracking frames are pushed whenever the window is visible.
+    pub face_preview: bool,
 }
 
 impl Default for AppSettings {
     fn default() -> Self {
-        Self { check_module_updates: true, check_app_updates: true, close_to_tray: true }
+        Self { check_module_updates: true, check_app_updates: true, close_to_tray: true, face_preview: true }
     }
 }
 
@@ -380,14 +382,14 @@ mod tests {
     fn settings_default_on_and_round_trip() {
         let tmp = tempfile::tempdir().unwrap();
         assert_eq!(load_settings(tmp.path()).unwrap(), AppSettings::default());
-        let custom = AppSettings { check_module_updates: false, check_app_updates: false, close_to_tray: false };
+        let custom = AppSettings { check_module_updates: false, check_app_updates: false, close_to_tray: false, face_preview: false };
         save_settings(tmp.path(), &custom).unwrap();
         assert_eq!(load_settings(tmp.path()).unwrap(), custom);
         // A file written before a setting existed keeps that setting's default: turning the module check off never
         // turned the app check off.
         std::fs::write(settings_path(tmp.path()), r#"{"checkModuleUpdates":false}"#).unwrap();
         let old = load_settings(tmp.path()).unwrap();
-        assert!(!old.check_module_updates && old.check_app_updates && old.close_to_tray);
+        assert!(!old.check_module_updates && old.check_app_updates && old.close_to_tray && old.face_preview);
         std::fs::write(settings_path(tmp.path()), "{").unwrap();
         assert!(load_settings(tmp.path()).is_err());
     }
