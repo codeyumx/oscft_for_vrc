@@ -105,8 +105,6 @@ export const api = {
   resetCalibration: (shape) => invoke('reset_calibration', { shape }),
   /** @returns {Promise<AdjustGroupInfo[]>} */
   getAdjustGroups: () => invoke('get_adjust_groups'),
-  /** @param {boolean} live */
-  setLive: (live) => invoke('set_live', { live }),
   /** @param {OscConfig} osc */
   setOscConfig: (osc) => invoke('set_osc_config', { osc }),
   /** @param {HostPaths} paths */

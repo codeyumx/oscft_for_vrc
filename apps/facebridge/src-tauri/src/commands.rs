@@ -253,12 +253,6 @@ pub fn get_adjust_groups() -> Vec<AdjustGroupView> {
     AdjustGroup::ALL.iter().map(|g| AdjustGroupView::new(*g)).collect()
 }
 
-/// Tells the backend whether the Live view is open (frames are pushed while it is, or while the sidebar preview is on).
-#[tauri::command]
-pub fn set_live(sup: Sup<'_>, live: bool) {
-    sup.set_live(live);
-}
-
 /// Applies OSC settings. Works while the engine is down too (edits `config.json` for the next start).
 #[tauri::command]
 pub async fn set_osc_config(sup: Sup<'_>, osc: OscConfigInput) -> CmdResult<()> {

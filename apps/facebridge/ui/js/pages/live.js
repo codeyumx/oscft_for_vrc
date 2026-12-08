@@ -1,5 +1,5 @@
 // @ts-check
-// Live: eye gaze / openness, mouth and all expression weights, fed by `frame` events (~20 Hz) while this page is open.
+// Live: eye gaze / openness, mouth and all expression weights, fed by `frame` events (~20 Hz while the window is visible).
 
 import { api } from '../api.js';
 import { h, toast, errMsg } from '../dom.js';
@@ -213,10 +213,9 @@ export function mountLive(root) {
     ),
   );
 
-  // Frames are pushed by the backend only while the page is open and the window visible.
+  // Frames are pushed by the backend while the window is visible.
   const stop = onFrame(render);
   api.setLiveRaw(false).catch(() => {});
-  api.setLive(true).catch((e) => toast(errMsg(e), 'error'));
   api
     .latestFrame()
     .then((f) => {
@@ -233,8 +232,7 @@ export function mountLive(root) {
     },
     destroy() {
       stop();
-      api.setLive(false).catch(() => {});
-      // The sidebar preview keeps receiving frames; it shows the output, not the Raw view chosen here.
+      // The sidebar keeps receiving frames; it shows the output, not the Raw view chosen here.
       api.setLiveRaw(false).catch(() => {});
     },
   };

@@ -1,6 +1,6 @@
 //! Engine lifecycle owned by the app: start in the background (so the window always opens), forward engine
-//! events to the webview, stream tracking frames while the Live view or the sidebar preview needs them, and shut down
-//! cleanly.
+//! events to the webview, stream tracking frames while the window is visible (the sidebar always shows the
+//! tracking status), and shut down cleanly.
 
 use std::collections::BTreeSet;
 use std::path::PathBuf;
@@ -16,7 +16,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::updates::{self, AppSettings, UpdateChecker};
 use crate::view::FrameView;
 
-/// Frame push interval for the Live view and the sidebar preview (~20 Hz).
+/// Frame push interval while the window is visible (~20 Hz).
 const FRAME_INTERVAL: Duration = Duration::from_millis(50);
 /// How often an event forwarder re-checks whether its engine generation is still current.
 const FORWARDER_POLL: Duration = Duration::from_millis(500);
@@ -50,7 +50,6 @@ pub struct Supervisor {
     /// Bumped on every start and shutdown; event forwarders of older generations exit.
     generation: AtomicU64,
     starter: Mutex<Option<JoinHandle<()>>>,
-    live: AtomicBool,
     /// Whether the Live view shows the merged input (`true`) or the mutated output.
     live_raw: AtomicBool,
     stopping: AtomicBool,
@@ -76,7 +75,6 @@ impl Supervisor {
             slot: Mutex::new(Slot::Stopped),
             generation: AtomicU64::new(0),
             starter: Mutex::new(None),
-            live: AtomicBool::new(false),
             live_raw: AtomicBool::new(false),
             stopping: AtomicBool::new(false),
             live_thread: OnceLock::new(),
@@ -218,34 +216,17 @@ impl Supervisor {
         }
     }
 
-    pub fn set_live(&self, live: bool) {
-        self.live.store(live, Ordering::SeqCst);
-        if live {
-            self.wake_live_pusher();
-        }
-    }
-
-    /// Turns the sidebar preview on or off and saves it to `app-settings.json`.
+    /// Saves whether the sidebar shows the face preview to `app-settings.json` (frames are pushed regardless, for
+    /// the sidebar's tracking badges).
     pub fn set_face_preview(&self, enabled: bool) -> anyhow::Result<()> {
-        self.update_settings(|s| s.face_preview = enabled)?;
-        if enabled {
-            self.wake_live_pusher();
-        }
-        Ok(())
-    }
-
-    fn wake_live_pusher(&self) {
-        if let Some(t) = self.live_thread.get() {
-            t.unpark();
-        }
+        self.update_settings(|s| s.face_preview = enabled)
     }
 
     pub fn set_live_raw(&self, raw: bool) {
         self.live_raw.store(raw, Ordering::SeqCst);
     }
 
-    /// Spawns the thread that pushes `frame` events (only while the Live view is open or the sidebar preview is on,
-    /// and the window is visible).
+    /// Spawns the thread that pushes `frame` events while the window is visible.
     pub fn spawn_live_pusher(self: &Arc<Self>, app: &AppHandle) {
         let sup = Arc::clone(self);
         let app = app.clone();
@@ -258,8 +239,7 @@ impl Supervisor {
                 let visible = app
                     .get_webview_window("main")
                     .is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
-                let wanted = sup.live.load(Ordering::SeqCst) || lock(&sup.settings).face_preview;
-                if !wanted || !visible {
+                if !visible {
                     last = None;
                     thread::park_timeout(Duration::from_millis(500));
                     continue;

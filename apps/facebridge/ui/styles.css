@@ -106,35 +106,38 @@ code, .mono { font-family: var(--mono); font-size: 12.5px; }
   background: var(--warn); color: #1d1500;
 }
 .nav-badge.error { background: var(--danger); color: #240000; }
-/* Sidebar box: the tiny tracking preview (links to Live) while a module provides data, otherwise the enabled modules
-   and their state (links to Modules). The face dims per part while no module claims it. */
+/* Bottom of the sidebar: the face preview box (links to Live while a module provides data, otherwise lists the
+   enabled modules), the Eye/Mouth tracking badges (always shown), then engine/OSC status and the language button. */
+.sidebar-lower { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
 .face-mini {
-  margin-top: auto; display: block; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+  display: block; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
   background: var(--bg-sunken); text-decoration: none; color: var(--text);
 }
 .face-mini:hover { border-color: var(--accent); }
-.face-mini-face { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.part-badges { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.face-mini-face { display: flex; justify-content: center; }
+.face-mini .face-svg { width: 76px; }
+.face-svg .unclaimed { opacity: 0.35; }
+.part-badges { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .part-badge {
-  display: inline-flex; align-items: center; gap: 4px; padding: 0 7px 0 3px; border-radius: 999px; font-size: 11px;
-  line-height: 18px; border: 1px solid var(--border-strong); color: var(--text-dim);
+  display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 5px; border-radius: 8px; font-size: 13px;
+  font-weight: 500; border: 1px solid var(--border-strong); color: var(--text-dim); background: var(--bg-sunken); min-width: 0;
 }
-.part-icon { display: inline-grid; place-items: center; width: 14px; height: 14px; border-radius: 50%; font-size: 12px; line-height: 1; font-weight: 700; }
+.part-icon {
+  flex: none; display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%;
+  font-size: 14px; line-height: 1; font-weight: 700;
+}
 .part-badge.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-bg); }
 .part-badge.ok .part-icon { background: var(--ok); color: var(--bg); }
 .part-badge.warn { color: var(--warn); border-color: var(--warn); background: var(--warn-bg); }
 .part-badge.warn .part-icon { background: var(--warn); color: var(--bg); }
 .part-badge.off .part-icon { background: var(--border-strong); color: var(--bg); }
-.face-mini .face-svg { width: 76px; }
-.face-svg .unclaimed { opacity: 0.35; }
 .side-modules { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
 .side-modules-title { color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.06em; font-size: 11px; }
 .side-module { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
 .side-module .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .side-module .badge { flex: none; font-size: 11px; }
-/* Engine/OSC status on the left, language button on the right, at the bottom of the sidebar. */
-.sidebar-bottom { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
-.face-mini:not([hidden]) + .sidebar-bottom { margin-top: 0; }
+/* Engine/OSC status on the left, language button on the right. */
+.sidebar-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
 .sidebar-status { min-width: 0; font-size: 12px; color: var(--text-dim); padding: 0 6px; display: flex; flex-direction: column; gap: 6px; }
 .sidebar-foot { flex: none; }
 .lang-button {

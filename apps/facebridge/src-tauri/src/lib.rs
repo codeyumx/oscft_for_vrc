@@ -93,7 +93,6 @@ pub fn run() {
             commands::module_image,
             commands::dismiss_notification,
             commands::latest_frame,
-            commands::set_live,
             commands::set_live_raw,
             commands::latest_raw_frame,
             commands::get_mutation_config,

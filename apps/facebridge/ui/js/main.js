@@ -39,6 +39,7 @@ const appUpdate = /** @type {HTMLButtonElement} */ (document.getElementById('app
 const faceMiniHost = /** @type {HTMLAnchorElement} */ (document.getElementById('face-mini'));
 const langButton = /** @type {HTMLButtonElement} */ (document.getElementById('lang-button'));
 const langMenu = /** @type {HTMLElement} */ (document.getElementById('lang-menu'));
+const partBadges = /** @type {HTMLElement} */ (document.getElementById('part-badges'));
 const faceMini = createFaceGraphic('');
 
 /** Sidebar status badge per tracked part: ✓ changing data, › provided but not arriving, – not provided. */
@@ -66,20 +67,15 @@ function createPartBadge(label) {
 
 const eyeBadge = createPartBadge(t('Eye'));
 const mouthBadge = createPartBadge(t('Mouth'));
-eyeBadge.set('notProvided');
-mouthBadge.set('notProvided');
-/** @param {import('./types.js').FrameView} frame */
-function updateFaceBox(frame) {
-  faceMini.update(frame);
-  eyeBadge.set(frame.data.eye);
-  mouthBadge.set(frame.data.expression);
+partBadges.append(eyeBadge.el, mouthBadge.el);
+/** Tracking badges; shown whether or not the face preview is on. @param {import('./types.js').FrameView | null} frame */
+function updatePartBadges(frame) {
+  const running = frame !== null && !backendError && state.phase === 'running';
+  eyeBadge.set(running ? frame.data.eye : 'notProvided');
+  mouthBadge.set(running ? frame.data.expression : 'notProvided');
 }
-const faceBox = h(
-  'div',
-  { class: 'face-mini-face' },
-  /** @type {any} */ (faceMini.el),
-  h('div', { class: 'part-badges' }, eyeBadge.el, mouthBadge.el),
-);
+updatePartBadges(null);
+const faceBox = h('div', { class: 'face-mini-face' }, /** @type {any} */ (faceMini.el));
 const moduleInfo = h('div', { class: 'side-modules' });
 faceMiniHost.append(faceBox, moduleInfo);
 
@@ -140,7 +136,7 @@ function updateSideBox() {
     faceMiniHost.href = '#/live';
     faceMiniHost.title = t('Tracking preview. Click to open the Live page.');
     faceMiniHost.setAttribute('aria-label', t('Tracking preview, open the Live page'));
-    if (lastFrame) updateFaceBox(lastFrame);
+    if (lastFrame) faceMini.update(lastFrame);
     return;
   }
   faceMiniHost.href = '#/modules';
@@ -230,6 +226,7 @@ function updateChrome() {
   const snapshot = state.snapshot;
 
   updateSideBox();
+  updatePartBadges(lastFrame);
 
   const notifications = snapshot?.notifications ?? [];
   if (homeBadge) {
@@ -262,7 +259,8 @@ appUpdate.addEventListener('click', () => {
 });
 window.addEventListener('hashchange', navigate);
 onFrame((frame) => {
-  if (!faceMiniHost.hidden && !faceBox.hidden) updateFaceBox(frame);
+  updatePartBadges(frame);
+  if (!faceMiniHost.hidden && !faceBox.hidden) faceMini.update(frame);
 });
 onState(() => {
   updateChrome();
