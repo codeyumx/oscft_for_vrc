@@ -49,7 +49,6 @@ export const shell = {
   'UDP port for legacy avatar-change messages and replies. 0 = rely on OSCQuery only.': '従来方式のアバター変更メッセージと応答を受け取る UDP ポートです。0 = OSCQuery のみを使用。',
   'Output rate (Hz)': '送信レート (Hz)',
   'How often tracking data is sent to VRChat.': 'トラッキングデータを VRChat に送信する頻度です。',
-  'Discovery': '検出',
   'Lets VRChat and OSCFT find each other automatically and read the avatar parameter list.': 'VRChat と OSCFT が自動的に互いを見つけ、アバターのパラメーター一覧を読み取れるようにします。',
   'Module host': 'モジュールホスト',
   'VRCFaceTracking (.NET) modules run in a separate .NET process; native modules run on their own and do not use it. Leave these empty to let OSCFT find them.': 'VRCFaceTracking (.NET) モジュールは別の .NET プロセスで動作します。ネイティブモジュールは単独で動作するため使用しません。空欄にすると OSCFT が自動で探します。',

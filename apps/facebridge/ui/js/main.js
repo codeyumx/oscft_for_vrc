@@ -145,7 +145,9 @@ function updateSideBox() {
   const enabled = modules.filter((m) => m.enabled);
   /** @type {HTMLElement[]} */
   const rows = [h('div', { class: 'side-modules-title' }, t('No tracking data'))];
-  if (state.phase !== 'running') {
+  if (state.phase === 'starting') {
+    rows.push(h('div', { class: 'muted' }, t('The engine is starting\u2026')));
+  } else if (state.phase !== 'running') {
     rows.push(h('div', { class: 'muted' }, t('The engine is not running.')));
   } else if (enabled.length === 0) {
     rows.push(h('div', { class: 'muted' }, modules.length ? t('No module is enabled.') : t('No module is installed.')));
@@ -178,18 +180,17 @@ function buildLangMenu() {
   langButton.setAttribute('aria-label', label);
   langButton.title = label;
   langMenu.setAttribute('aria-label', t('Language'));
-  langMenu.replaceChildren(
-    ...LANGS.map((l) =>
-      h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(l.id === lang), lang: l.id, onclick: () => setLang(l.id) }, l.label),
-    ),
-  );
-
   /** @param {boolean} open */
   function setOpen(open) {
     langMenu.hidden = !open;
     langButton.setAttribute('aria-expanded', String(open));
     if (open) /** @type {HTMLElement | null} */ (langMenu.querySelector('[aria-checked="true"]'))?.focus({ preventScroll: true });
   }
+  langMenu.replaceChildren(
+    ...LANGS.map((l) =>
+      h('button', { type: 'button', role: 'menuitemradio', 'aria-checked': String(l.id === lang), lang: l.id, onclick: () => { setOpen(false); setLang(l.id); } }, l.label),
+    ),
+  );
   langButton.addEventListener('click', () => setOpen(langMenu.hidden));
   document.addEventListener('click', (e) => {
     if (!langMenu.hidden && !(e.target instanceof Node && langButton.parentElement?.contains(e.target))) setOpen(false);

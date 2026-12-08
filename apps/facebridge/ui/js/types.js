@@ -134,7 +134,8 @@
  */
 
 /**
- * `live`: values come from a module; `noData`: a module provides the part but has sent nothing yet (placeholders);
+ * `live`: values come from a module and changed within the last 3 s; `noData`: a module provides the part but its
+ * values have not changed for 3 s (nothing sent, or the headset is not tracking it);
  * `notProvided`: no running module provides it.
  * @typedef {'live'|'noData'|'notProvided'} PartData
  */

@@ -499,9 +499,9 @@ impl Engine {
         lock(&self.inner.merger).merged()
     }
 
-    /// Per part (eye / expression / head) of [`Self::latest_frame`] / [`Self::latest_raw_frame`]: changing module
-    /// data, provided by a module but not changing lately (nothing sent, or the device is not tracking it), or not
-    /// provided at all.
+    /// Per part (eye / expression / mouth / head) of [`Self::latest_frame`] / [`Self::latest_raw_frame`]: changing
+    /// module data, provided by a module but not changing lately (nothing sent, or the device is not tracking it), or
+    /// not provided at all.
     pub fn data_status(&self) -> DataStatus {
         lock(&self.inner.merger).data_status(std::time::Instant::now())
     }

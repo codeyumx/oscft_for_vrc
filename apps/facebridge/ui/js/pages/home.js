@@ -153,9 +153,19 @@ function moduleSummary(m) {
  */
 export function mountHome(root) {
   const page = h('div', { class: 'page' });
-  // Built once and moved into each re-render, so a click in progress keeps its disabled state.
+  // Built once and moved into each re-render; `restarting` keeps it disabled until the restart call returns, even
+  // when module events re-render the page meanwhile.
   const restart = h('button', { type: 'button', class: 'primary' }, `\u21BB ${t('Restart modules')}`);
-  restart.addEventListener('click', () => runButton(restart, async () => { await api.restartModules(); await refresh(); }, t('Modules restarting')));
+  let restarting = false;
+  restart.addEventListener('click', async () => {
+    restarting = true;
+    try {
+      await runButton(restart, async () => { await api.restartModules(); await refresh(); }, t('Modules restarting'));
+    } finally {
+      restarting = false;
+      update();
+    }
+  });
   root.append(page);
 
   function update() {
@@ -167,7 +177,7 @@ export function mountHome(root) {
     const scrollTop = page.querySelector('.message-list')?.scrollTop ?? 0;
 
     page.replaceChildren();
-    restart.disabled = !(state.phase === 'running' && snap !== null);
+    restart.disabled = restarting || !(state.phase === 'running' && snap !== null);
     append(
       page,
       [
